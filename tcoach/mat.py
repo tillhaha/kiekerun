@@ -1,8 +1,9 @@
-"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14) and Core 15.
+"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14), Core 15 and Strength (Stage 3 at home, weight vest).
 
 A planned calendar entry carries a one-line marker in its description, e.g.
     KiekeRun: me wo=5 sets=5
     KiekeRun: core15 rounds=3
+    KiekeRun: strength rounds=4 vest=8
 The page turns the marker into timed steps (everything runs on timers). The progression lives here, so
 the planner (Claude) only writes the marker, and the page can rebuild the exact same session.
 """
@@ -11,7 +12,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-KINDS = ("me", "core15")
+KINDS = ("me", "core15", "strength")
 ME_REPS = 10
 
 # WO: (default sets, load, rest between sets s, rest between right/left s, rest between exercises s, note)
@@ -105,21 +106,104 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
             "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 
+# Strength (Uphill Athlete Stage 3, home version with a weight vest only).
+# name, reps, seconds per rep, unilateral, vest, cue
+ST_WARM = [
+    ("Single-leg glute bridge", 12, 2.0, True, "Push through the heel, hips level"),
+    ("Side plank", None, 30, True, "Body in one line"),
+    ("Single-leg balance", None, 30, True, "Soft knee, hips level"),
+    ("Front lunge", 5, 2.5, True, "Bodyweight only, groove the movement"),
+]
+ST_PUSHUP = ("Push-up", 8, 2.5)
+ST_ROUND = [  # in order; the push-up follows the step-up and the step-down
+    ("Box step-up", 6, 3.0, "Drive only with the leg on the box, no push-off from below"),
+    ("Box step-down", 6, 4.0, "3 s lowering, heel only taps the floor, knee over the foot"),
+    ("Front lunge", 6, 3.0, "Controlled, stop the back knee just above the floor"),
+]
+ST_ROUND_REST = 180
+ST_POST = [  # name, sets, reps, seconds per rep, vest, cue
+    ("Single-leg RDL", 3, 6, 4.0, True, "Hips back, flat back, standing knee slightly bent"),
+    ("Nordic hamstring curl", 3, 4, 6.0, False, "Feet hooked under the sofa, fall forward as slowly as you can, push back with the arms"),
+]
+
+
+def _vest(on: bool, kg: int) -> str:
+    return f"WITH vest {kg} kg" if on and kg else "NO vest"
+
+
+def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
+    if not isinstance(rounds, int) or isinstance(rounds, bool) or not 3 <= rounds <= 5:
+        raise ValueError("rounds must be a whole number 3-5")
+    if not isinstance(vest, int) or isinstance(vest, bool) or not 0 <= vest <= 20:
+        raise ValueError("vest must be a whole number of kg 0-20")
+    steps = []
+    for name, reps, t, uni, cue in ST_WARM:
+        for side in ("right", "left") if uni else (None,):
+            lab = name + (f" · {side.upper()}" if side else "")
+            if reps:
+                steps.append(_step("warm", f"Warm-up · {lab}", reps * t, cue=f"NO vest · {cue}", reps=reps, tempo=t))
+            else:
+                steps.append(_step("warm", f"Warm-up · {lab}", t, cue=f"NO vest · {cue}"))
+            steps[-1]["img"] = key(name)
+    if vest:
+        steps.append(_step("rest", f"Vest ON · {vest} kg", 45, cue="Put the weight vest on now"))
+    for r in range(1, rounds + 1):
+        feet = "feet on the floor" if r <= rounds // 2 else "feet on the bench"
+        pu_img = "push-up-feet-elevated"
+        for i, (name, reps, t, cue) in enumerate(ST_ROUND):
+            if i:
+                steps.append(_step("rest", f"Next: {name}", 15, cue=cue))
+            elif r == 1:
+                steps.append(_step("rest", f"Round 1/{rounds} · {name}", 15, cue=cue))
+            else:
+                steps.append(_step("rest", f"Rest · round {r}/{rounds} next: {name}", ST_ROUND_REST, cue=cue))
+            for si, side in enumerate(("right", "left")):
+                if si:
+                    steps.append(_step("rest", f"Switch side · {name}", 10))
+                steps.append(_step("work", f"{name} · {side.upper()}", reps * t, cue=f"{_vest(True, vest)} · {cue}",
+                                   reps=reps, tempo=t, set=f"{r}/{rounds}", load=_vest(True, vest)))
+            if i < 2:
+                pn, pr, pt = ST_PUSHUP
+                steps.append(_step("rest", f"Next: {pn}, {feet}", 15))
+                w = _step("work", pn, pr * pt, cue=f"{_vest(True, vest)} · {feet}", reps=pr, tempo=pt,
+                          set=f"{r}/{rounds}", load=_vest(True, vest))
+                w["img"] = pu_img
+                steps.append(w)
+    vest_on = bool(vest)
+    for name, sets, reps, t, need_vest, cue in ST_POST:
+        if vest_on and not need_vest:
+            steps.append(_step("rest", "Vest OFF", 30, cue="Take the weight vest off now"))
+            vest_on = False
+        for s_ in range(1, sets + 1):
+            steps.append(_step("rest", f"Next: {name}" if s_ == 1 else f"Rest · {name} set {s_}/{sets}", 90 if s_ == 1 else 60, cue=cue))
+            for si, side in enumerate(("right", "left") if name.startswith("Single-leg") else (None,)):
+                if si:
+                    steps.append(_step("rest", f"Switch side · {name}", 10))
+                steps.append(_step("work", name + (f" · {side.upper()}" if side else ""), reps * t,
+                                   cue=f"{_vest(vest_on, vest)} · {cue}", reps=reps, tempo=t, set=f"{s_}/{sets}",
+                                   load=_vest(vest_on, vest)))
+    return {"kind": "strength", "name": "Strength Stage 3 (home)", "rounds": rounds, "vest": vest,
+            "note": f"Weight vest {vest} kg; last rep should feel like 2 more were possible" if vest else "No vest",
+            "steps": steps, "duration_s": sum(s["dur"] or 0 for s in steps)}
+
+
 def build(kind: str, **kw) -> dict:
     if kind == "me":
         return me_workout(kw.get("wo"), kw.get("sets"))
     if kind == "core15":
         return core15_workout(kw.get("rounds") or 3, bool(kw.get("hard")))
-    raise ValueError("kind must be me or core15")
+    if kind == "strength":
+        return strength_workout(kw.get("rounds") or 4, 8 if kw.get("vest") is None else kw.get("vest"))
+    raise ValueError("kind must be me, core15 or strength")
 
 
 # ---- calendar marker --------------------------------------------------------------------
-MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15)\b(.*)$", re.I | re.M)
+MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15|strength)\b(.*)$", re.I | re.M)
 
 
 def marker(kind: str, **kw) -> str:
     parts = [kind]
-    for k in ("wo", "sets", "rounds"):
+    for k in ("wo", "sets", "rounds", "vest"):
         if kw.get(k) is not None:
             parts.append(f"{k}={kw[k]}")
     if kw.get("hard"):
@@ -140,7 +224,7 @@ def parse_marker(desc: str | None) -> tuple[str, dict] | None:
 
 
 def title(kind: str, **kw) -> str:
-    return f"ME WO {kw['wo']}" if kind == "me" else "Core 15"
+    return f"ME WO {kw['wo']}" if kind == "me" else "Core 15" if kind == "core15" else "Strength Stage 3 (home)"
 
 
 def overview(w: dict) -> str:
@@ -156,6 +240,14 @@ def overview(w: dict) -> str:
         lines += ["- " + n for n in names]
         if w["note"]:
             lines.append(w["note"])
+    elif w["kind"] == "strength":
+        v = w["vest"]
+        lines = [f"Strength Stage 3 at home: {w['rounds']} rounds, weight vest {v} kg" if v else f"Strength Stage 3 at home: {w['rounds']} rounds, no vest",
+                 "Warm-up (NO vest): single-leg glute bridge 12/side, side plank 30 s/side, single-leg balance 30 s/side, front lunge 5/leg",
+                 f"{w['rounds']} rounds (WITH vest), 3 min rest between rounds:",
+                 "- Box step-up 6/leg", "- Push-up 8 (first half of the rounds feet on the floor, then feet on the bench)",
+                 "- Box step-down 6/leg, 3 s lowering", "- Push-up 8", "- Front lunge 6/leg",
+                 "Posterior chain: single-leg RDL 3 x 6/leg (WITH vest), then vest OFF: Nordic hamstring curl 3 x 4"]
     else:
         lines = [f"Core 15: {w['rounds']} rounds, " + ("45 s work / 5 s change" if w["hard"] else "40 s work / 10 s change")]
         lines += ["- " + n for n, _, _ in CORE_EX]
@@ -165,7 +257,8 @@ def overview(w: dict) -> str:
 def progress(cl, today: str) -> dict:
     """Last done and already planned ME WO / Core sessions, found by the marker in activities and calendar."""
     t = datetime.strptime(today, "%Y-%m-%d").date()
-    out = {"me": {"last_done": None, "planned": []}, "core15": {"last_done": None, "planned": []}}
+    out = {"me": {"last_done": None, "planned": []}, "core15": {"last_done": None, "planned": []},
+           "strength": {"last_done": None, "planned": []}}
     acts = cl.list_activities((t - timedelta(days=200)).isoformat(), today, fields="id,name,description,start_date_local")
     for a in sorted(acts, key=lambda x: str(x.get("start_date_local"))):
         mk = parse_marker(a.get("description"))

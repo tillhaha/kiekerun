@@ -59,7 +59,7 @@ body.rest .time{color:var(--ok)}
  <div id="pick" class="wrap" style="gap:12px">
   <div class="card"><h2>Planned today</h2><div id="today" class="wrap" style="gap:8px"><span class="mut">Loading from intervals.icu…</span></div></div>
   <div class="card"><h2>Choose a workout</h2>
-   <div class="seg" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button></div>
+   <div class="seg" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button></div>
    <div id="optme" class="grid">
     <label>WO (1–14)<select id="wo"></select></label>
     <label>Sets<select id="sets"></select></label>
@@ -67,6 +67,10 @@ body.rest .time{color:var(--ok)}
    <div id="optcore" class="grid hide">
     <label>Rounds<select id="rounds"><option>2</option><option selected>3</option><option>4</option></select></label>
     <label>Intensity<select id="hard"><option value="0">40 s work / 10 s change</option><option value="1">45 s work / 5 s change</option></select></label>
+   </div>
+   <div id="optstr" class="grid hide">
+    <label>Rounds<select id="srounds"><option>3</option><option selected>4</option><option>5</option></select></label>
+    <label>Weight vest<select id="vest"><option value="0">No vest</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label>
    </div>
    <div id="info" class="mut small" style="margin-top:10px"></div>
   </div>
@@ -138,16 +142,16 @@ $("sndtest").onclick=()=>{snd("count",3);setTimeout(()=>snd("count",2),700);setT
 let KIND="me",WK=null,PAIRED=null,PROG=null;
 for(let i=1;i<=14;i++)$("wo").add(new Option("WO "+i,i));
 for(let i=4;i<=8;i++)$("sets").add(new Option(i+" sets",i));
-const kindBtn=(k,pv=true)=>{KIND=k;$("kme").className=k==="me"?"sel":"";$("kcore").className=k==="core15"?"sel":"";$("optme").classList.toggle("hide",k!=="me");$("optcore").classList.toggle("hide",k!=="core15");PAIRED=null;if(pv)preview()};
-$("kme").onclick=()=>kindBtn("me");$("kcore").onclick=()=>kindBtn("core15");
-function qs(){return KIND==="me"?`kind=me&wo=${$("wo").value}&sets=${$("sets").value}`:`kind=core15&rounds=${$("rounds").value}&hard=${$("hard").value}`}
+const kindBtn=(k,pv=true)=>{KIND=k;$("kme").className=k==="me"?"sel":"";$("kcore").className=k==="core15"?"sel":"";$("kstr").className=k==="strength"?"sel":"";$("optme").classList.toggle("hide",k!=="me");$("optcore").classList.toggle("hide",k!=="core15");$("optstr").classList.toggle("hide",k!=="strength");PAIRED=null;if(pv)preview()};
+$("kme").onclick=()=>kindBtn("me");$("kcore").onclick=()=>kindBtn("core15");$("kstr").onclick=()=>kindBtn("strength");
+function qs(){return KIND==="me"?`kind=me&wo=${$("wo").value}&sets=${$("sets").value}`:KIND==="strength"?`kind=strength&rounds=${$("srounds").value}&vest=${$("vest").value}`:`kind=core15&rounds=${$("rounds").value}&hard=${$("hard").value}`}
 async function preview(){try{WK=await API("/api/mat/workout?"+qs());$("go").disabled=false;
   $("info").textContent=(KIND==="me"?WK.load+" · pauses "+"from the progression · ":"")+"≈ "+Math.round(WK.duration_s/60)+" min"+(WK.note?" · "+WK.note:"")}
  catch(e){WK=null;$("go").disabled=true;$("info").textContent=e.message}}
-["wo","sets","rounds","hard"].forEach(k=>$(k).onchange=()=>{PAIRED=null;if(k==="wo")$("sets").value=DEFSETS[$("wo").value]||$("sets").value;preview()});
+["wo","sets","rounds","hard","srounds","vest"].forEach(k=>$(k).onchange=()=>{PAIRED=null;if(k==="wo")$("sets").value=DEFSETS[$("wo").value]||$("sets").value;preview()});
 const DEFSETS={1:4,2:4,3:6,4:5,5:6,6:6,7:6,8:8,9:6,10:8,11:8,12:8,13:8,14:8};
 function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,false);PAIRED=it.event_id||null;
- if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
+ if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else if(m.kind==="strength"){$("srounds").value=m.rounds;if(![...$("vest").options].some(o=>+o.value===m.vest))$("vest").add(new Option(m.vest,m.vest));$("vest").value=m.vest}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
  WK=m;$("go").disabled=false;$("info").textContent="Planned: "+m.name+" · ≈ "+Math.round(m.duration_s/60)+" min"}
 (async()=>{
  try{PROG=await API("/api/mat/progress");if(PROG.me.next_wo){$("wo").value=PROG.me.next_wo;$("sets").value=DEFSETS[PROG.me.next_wo]}}catch(e){}
@@ -216,7 +220,7 @@ function finish(){stop();DURATION=Math.round((Date.now()-startedAt-pausedMs)/100
  snd("end");buzz([200,100,200]);window.scrollTo(0,0)}
 $("up").onclick=async()=>{if(!(FB.rpe&&FB.feel)||$("up").dataset.done)return;const b=$("up");b.disabled=true;$("upmsg").textContent="Uploading…";
  const body={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{rpe:FB.rpe,feel:FB.feel,note:$("note").value.trim()},paired_event_id:PAIRED};
- if(WK.kind==="me"){body.wo=WK.wo;body.sets=WK.sets}else{body.rounds=WK.rounds;body.hard=!!WK.hard}
+ if(WK.kind==="me"){body.wo=WK.wo;body.sets=WK.sets}else if(WK.kind==="strength"){body.rounds=WK.rounds;body.vest=WK.vest}else{body.rounds=WK.rounds;body.hard=!!WK.hard}
  try{await API("/api/mat/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   b.dataset.done="1";b.textContent="Uploaded";$("upmsg").textContent="";const u=$("upok");u.textContent="Uploaded to intervals.icu";u.classList.remove("hide");window.scrollTo(0,0)}
  catch(e){$("upmsg").innerHTML="";const d=document.createElement("div");d.className="err";d.textContent="Upload failed: "+e.message;$("upmsg").appendChild(d);b.disabled=false}};
