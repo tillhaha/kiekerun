@@ -144,3 +144,37 @@ def test_mcp_save_mat_workout_and_progress(monkeypatch):
     p = call(c, "get_mat_progress", {})["data"]
     assert p["me"]["last_done"]["wo"] == 3 and p["me"]["next_wo"] == 5          # planned WO 4 counts
     assert p["core15"]["last_done"]["rounds"] == 3
+
+
+def test_strength_stage3_home_with_vest():
+    w = mat.build("strength", rounds=4, vest=8)
+    labels = [s["label"] for s in w["steps"]]
+    assert labels[0].startswith("Warm-up · Single-leg glute bridge") and "Vest ON · 8 kg" in labels
+    assert labels.index("Vest ON · 8 kg") < labels.index("Box step-up · RIGHT")
+    names = [s["label"].split(" · ")[0] for s in work(w)]
+    assert names[:7] == ["Box step-up", "Box step-up", "Push-up", "Box step-down", "Box step-down", "Push-up", "Front lunge"]
+    assert names.count("Push-up") == 8 and names.count("Nordic hamstring curl") == 3
+    # every main-block and RDL set is WITH vest, Nordics come after "Vest OFF" and are NO vest
+    for s in work(w):
+        assert s["cue"].startswith("NO vest" if s["label"].startswith("Nordic") else "WITH vest 8 kg")
+    assert labels.index("Vest OFF") < labels.index("Nordic hamstring curl")
+    assert all(s["cue"].startswith("NO vest") for s in w["steps"] if s["t"] == "warm")
+    assert sum(1 for s in w["steps"] if s["dur"] == 180) == 3          # rest between 4 rounds
+    pu = [s for s in work(w) if s["label"] == "Push-up"]
+    assert "feet on the floor" in pu[0]["cue"] and "feet on the bench" in pu[-1]["cue"]
+    assert all(s.get("img") for s in work(w)) and 35 * 60 < w["duration_s"] < 50 * 60
+    none = mat.build("strength", rounds=3, vest=0)
+    assert "Vest ON · 0 kg" not in [s["label"] for s in none["steps"]] and "Vest OFF" not in [s["label"] for s in none["steps"]]
+    for bad in ({"rounds": 6}, {"rounds": 2}, {"vest": 25}, {"vest": True}):
+        with pytest.raises(ValueError):
+            mat.build("strength", **({"rounds": 4, "vest": 8} | bad))
+    kind, kw = mat.parse_marker(mat.marker("strength", rounds=4, vest=8))
+    assert kind == "strength" and kw == {"rounds": 4, "vest": 8}
+
+
+def test_bundled_stick_figures_cover_strength_exercises(make3, tmp_path, monkeypatch):
+    monkeypatch.setenv("KIEKERUN_IMG_DIR", str(tmp_path))
+    c, _ = make3({})
+    for img in {s["img"] for s in mat.build("strength")["steps"] if s.get("img")}:
+        r = c.get(f"/api/mat/img/{img}", headers=AUTH)
+        assert r.status_code == 200 and b"<svg" in r.content, img

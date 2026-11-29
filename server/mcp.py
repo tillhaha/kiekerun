@@ -104,13 +104,16 @@ WRITE_TOOLS = [
     {"name": "save_mat_workout",
      "description": "Plan a KiekeRun mat workout (no treadmill) in the intervals.icu calendar as a WeightTraining entry. "
                     "kind 'me' = Muscular Endurance with wo 1-14 (the progression: load, rests and exercises per WO are built in; "
-                    "optional sets 4-8) or kind 'core15' = Core 15 (rounds 2-4, default 3; hard=true for 45 s/5 s). "
+                    "optional sets 4-8), kind 'core15' = Core 15 (rounds 2-4, default 3; hard=true for 45 s/5 s) or kind "
+                    "'strength' = Uphill Athlete Stage 3 at home with a weight vest (rounds 3-5, default 4; vest = kg, default 8, "
+                    "0 = none): step-up, push-up, step-down, push-up, lunge per round, then single-leg RDL and Nordic curls. "
                     "KiekeRun runs it with timers from the marker line it writes into the description. "
                     "Saving the same name on the same day updates it in place. Use get_mat_progress first to pick the next WO.",
      "inputSchema": {"type": "object", "required": ["date", "kind"], "properties": {
-         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15"]},
+         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15", "strength"]},
          "wo": {"type": "integer", "minimum": 1, "maximum": 14}, "sets": {"type": "integer", "minimum": 4, "maximum": 8},
-         "rounds": {"type": "integer", "minimum": 2, "maximum": 4}, "hard": {"type": "boolean"},
+         "rounds": {"type": "integer", "minimum": 2, "maximum": 5}, "hard": {"type": "boolean"},
+         "vest": {"type": "integer", "minimum": 0, "maximum": 20, "description": "strength only: weight vest in kg"},
          "notes": {"type": "string", "maxLength": 1000}}},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
     {"name": "save_treadmill_workout",
@@ -274,7 +277,7 @@ def _write(name: str, args: dict, cl: IntervalsClient, today: str) -> dict:
     if name == "save_mat_workout":
         day = _check_date(args.get("date"), today)
         kind = args.get("kind")
-        kw = {k: args.get(k) for k in ("wo", "sets", "rounds") if args.get(k) is not None}
+        kw = {k: args.get(k) for k in ("wo", "sets", "rounds", "vest") if args.get(k) is not None}
         if args.get("hard"):
             kw["hard"] = True
         if kind == "me" and "wo" not in kw:

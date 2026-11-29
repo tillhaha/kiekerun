@@ -5,6 +5,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY tcoach ./tcoach
 COPY server ./server
 COPY index.html mat.html ./
+COPY img ./img
 RUN mkdir -p /data
 ENV PYTHONUNBUFFERED=1 TZ_NAME=Europe/Berlin
 EXPOSE 8000

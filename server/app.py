@@ -317,9 +317,9 @@ def mat_page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
 # ---------------------------------------------------------------- mat workouts (ME, Core 15)
 @app.get("/api/mat/workout", dependencies=[Depends(require_login)])
 def mat_workout(kind: str, wo: int | None = None, sets: int | None = None, rounds: int | None = None,
-                hard: int = 0):
+                hard: int = 0, vest: int | None = None):
     try:
-        return matmod.build(kind, wo=wo, sets=sets, rounds=rounds, hard=bool(hard))
+        return matmod.build(kind, wo=wo, sets=sets, rounds=rounds, hard=bool(hard), vest=vest)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -335,6 +335,7 @@ class MatUploadIn(BaseModel):
     sets: int | None = None
     rounds: int | None = None
     hard: bool = False
+    vest: int | None = None
     started_at: str
     duration_s: int
     feedback: dict | None = None
@@ -345,7 +346,7 @@ class MatUploadIn(BaseModel):
 def mat_upload(body: MatUploadIn):
     """Finished mat session -> a file-less WeightTraining activity (pairs with the planned entry)."""
     try:
-        w = matmod.build(body.kind, wo=body.wo, sets=body.sets, rounds=body.rounds, hard=body.hard)
+        w = matmod.build(body.kind, wo=body.wo, sets=body.sets, rounds=body.rounds, hard=body.hard, vest=body.vest)
         start = datetime.fromisoformat(body.started_at.replace("Z", "+00:00"))
         fb = parse_feedback(body.feedback)
     except (ValueError, TypeError) as exc:
@@ -353,7 +354,7 @@ def mat_upload(body: MatUploadIn):
     if not 60 <= body.duration_s <= 4 * 3600:
         raise HTTPException(422, "duration_s must be 60 s - 4 h")
     local = start.astimezone(ZoneInfo(os.environ.get("TZ_NAME", "Europe/Berlin")))
-    kw = {k: v for k, v in (("wo", body.wo), ("sets", body.sets), ("rounds", body.rounds)) if v is not None}
+    kw = {k: v for k, v in (("wo", body.wo), ("sets", body.sets), ("rounds", body.rounds), ("vest", body.vest)) if v is not None}
     if body.hard:
         kw["hard"] = True
     desc = matmod.marker(body.kind, **kw) + "\n" + matmod.overview(w)
@@ -379,14 +380,15 @@ def mat_upload(body: MatUploadIn):
 
 @app.get("/api/mat/img/{name}", dependencies=[Depends(require_login)])
 def mat_img(name: str):
-    """Optional exercise graphics: put <key>.png (or jpg/webp/svg/gif) into $KIEKERUN_IMG_DIR (default /data/img)."""
+    """Exercise graphics: <key>.png (or jpg/webp/svg/gif) from $KIEKERUN_IMG_DIR (default /data/img) first,
+    then the bundled stick figures in ./img."""
     if not re.fullmatch(r"[a-z0-9-]{1,60}", name):
         raise HTTPException(404, "no image")
-    base = Path(os.environ.get("KIEKERUN_IMG_DIR", "/data/img"))
-    for ext in ("png", "jpg", "jpeg", "webp", "svg", "gif"):
-        f = base / f"{name}.{ext}"
-        if f.is_file():
-            return FileResponse(f, headers={"Cache-Control": "max-age=3600"})
+    for base in (Path(os.environ.get("KIEKERUN_IMG_DIR", "/data/img")), ROOT / "img"):
+        for ext in ("png", "jpg", "jpeg", "webp", "svg", "gif"):
+            f = base / f"{name}.{ext}"
+            if f.is_file():
+                return FileResponse(f, headers={"Cache-Control": "max-age=3600"})
     raise HTTPException(404, "no image")
 
 
