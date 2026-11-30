@@ -37,7 +37,7 @@
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--ft);
   padding:14px max(20px,env(safe-area-inset-right,0px)) 16px max(20px,env(safe-area-inset-left,0px));transition:background .2s,color .2s}
-.app{max-width:1440px;margin:0 auto;height:calc(100vh - 30px);min-height:620px;display:flex;flex-direction:column;gap:12px}
+.app{max-width:1440px;margin:0 auto;height:calc(var(--vh,100vh) - 30px);min-height:560px;display:flex;flex-direction:column;gap:12px}
 h1,h2,h3,p{margin:0}
 .num{font-family:var(--fd);font-variant-numeric:tabular-nums;font-style:var(--num-style)}
 .lbl{font:600 13px/1.2 var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
@@ -266,19 +266,22 @@ textarea:focus{outline:2px solid var(--highlight);outline-offset:-1px}
 .overall i{background:var(--primary)}
 
 /* ---------- 3 · Summary ---------- */
-.sum-screen{grid-template-rows:auto auto auto minmax(0,1fr)}
+.sum-screen{grid-template-rows:auto auto auto auto minmax(0,1fr);gap:10px}
 .sumhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-.sumhead .ptitle{font-size:clamp(36px,6vh,56px)}
+.sumhead .ptitle{font-size:clamp(30px,5.5vh,52px)}
 .bigstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.bigstats .stat{padding:16px 20px}
-.bigstats .stat b{font-size:clamp(44px,10vh,88px);line-height:.92}
+.bigstats .stat{padding:10px 18px}
+.bigstats .stat b{font-size:clamp(34px,8vh,80px);line-height:.92}
 .substats{display:flex;gap:28px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 .substats b{color:var(--ink);font:600 20px var(--fd);font-variant-numeric:tabular-nums;margin-left:6px}
 .sum-body{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;min-height:0}
 #dchart{flex:1;min-height:0}
 pre.log{flex:1;min-height:70px;max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:var(--r);font-size:11px;white-space:pre-wrap;word-break:break-all;margin:0;color:var(--muted)}
-.export{display:grid;grid-template-columns:1fr;gap:8px;margin-top:auto}
-#fbbtn2{height:170px}
+.export{display:grid;grid-template-columns:1fr;gap:8px;margin-top:auto;min-height:0}
+#fbbtn2{height:auto;min-height:80px;flex:1}
+#connbox{padding:6px 12px;font-size:12px;color:var(--muted)}
+.sum-body>.card{padding:12px 16px}
+.sum-body .export{flex:1;grid-template-rows:minmax(80px,1fr) auto auto}
 #todaybtn{width:100%}
 #todaymsg,#upmsg{overflow-wrap:anywhere}
 #upmsg a{color:inherit;text-decoration:underline;margin-left:4px}
@@ -451,7 +454,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
     <div id="dsum2" class="substats"></div>
     <div id="connbox" class="card" hidden></div>
     <div class="sum-body">
-      <div class="card"><h2 class="lbl" id="dchartt">Planned vs actual</h2><div id="dchart"></div></div>
+      <div class="card"><div id="dchart"></div></div>
       <div class="card">
         <pre id="logout" hidden></pre>
         <div class="muted" id="fbsum"></div>
@@ -463,6 +466,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
 </div>
 
 <script>
+function setVh(){try{document.documentElement.style.setProperty("--vh",window.innerHeight+"px")}catch(e){}}setVh();window.addEventListener("resize",()=>{setVh();if(typeof SUMDRAW==="function"&&SCREEN==="done")SUMDRAW()});window.addEventListener("orientationchange",()=>setTimeout(setVh,300));
 
 const EX={
  ex1:{name:"Threshold 4x8",notes:"Lactate threshold on 6% incline",blocks:[
@@ -539,7 +543,7 @@ try{const s=localStorage.getItem("tc_json");if(s){$("json").value=s;parse()}}cat
 const U=n=>"0000"+n.toString(16)+"-0000-1000-8000-00805f9b34fb";
 // status bar: issues (red) are always shown; confirmations (neutral) never during the run
 let ST={text:"",issue:false,key:""},SCREEN="setup";
-function renderSt(){const el=$("btstat");el.textContent=ST.text;el.className=ST.issue?"":"info";el.hidden=!(ST.text&&(ST.issue||SCREEN!=="run"))}
+function renderSt(){const el=$("btstat");el.textContent=ST.text;el.className=ST.issue?"":"info";el.hidden=!(ST.text&&(ST.issue||SCREEN==="setup"))}
 const CONN=[];
 function clog(src,msg){let t=null;try{if(window.S&&S)t=Math.round(elapsed())}catch(e){}CONN.push({t,at:new Date().toISOString(),src,msg});if(CONN.length>200)CONN.shift()}
 const BLE={dev:null,cp:null,tries:0,userDc:false,last:{},live:{},q:Promise.resolve(),wait:null,cur:{s:0,i:0},
@@ -809,15 +813,19 @@ function renderSummary(log,e,km,plan){const free=!!(log.free||(log.workout&&log.
  const TG=tgtOf(log.workout,PB),pv=TG.up;
  const mv=log.machine&&log.machine.ascent_m!=null?`<span>Machine ascent<b>${Math.round(log.machine.ascent_m)} m</b></span>`:"";
  const big=(l,v,u)=>`<div class="stat"><span class="lbl">${l}</span><b>${v}${u?`<small>${u}</small>`:""}</b></div>`;
- $("dchartt").textContent=free?"Run":"Planned vs actual";{const cb=$("connbox"),cn=Array.isArray(log.conn)?log.conn:[];cb.hidden=!cn.length;cb.innerHTML=cn.length?`<h2 class="lbl">Bluetooth events</h2>`+cn.map(c=>`<div>${c.t==null?"--:--":fmt(c.t)} · ${c.src}: ${String(c.msg).replace(/</g,"&lt;")}</div>`).join(""):""}$("dname").textContent=log.name;$("ddate").textContent="Workout complete · "+new Date(log.started_at).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+{const cb=$("connbox"),cn=Array.isArray(log.conn)?log.conn:[];cb.hidden=!cn.length;const l=cn[cn.length-1];cb.innerHTML=cn.length?`Bluetooth: ${cn.length} event${cn.length>1?"s":""} · last ${l.t==null?"--:--":fmt(l.t)} ${l.src}: ${String(l.msg).replace(/</g,"&lt;")}`:""}$("dname").textContent=log.name;$("ddate").textContent="Workout complete · "+new Date(log.started_at).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
  $("dsum").innerHTML=big("Time",fmt(e))+big("Distance",km.toFixed(2),"km")+big("Elevation gain","+"+Math.round(vt),"m")+big("Avg speed",(km/(Math.max(e,1)/3600)).toFixed(1),"km/h");
  const hs=(log.hr||[]).map(x=>x[1]),hv=hs.length?`<span>Avg HR<b>${Math.round(hs.reduce((a,b)=>a+b,0)/hs.length)} bpm</b></span><span>Max HR<b>${Math.max(...hs)} bpm</b></span>`:"";
- $("dsum2").innerHTML=(free?"":`<span>Planned time<b>${fmt(pt)}</b></span><span>Planned distance<b>${TG.km.toFixed(1)} km</b></span><span>Planned elevation<b>+${Math.round(pv)} m</b></span>`)+hv+mv;
+ const df=(a,b,t)=>Math.abs(a-b)>Math.max(t,Math.abs(b)*.03),pp=[];if(!free){if(df(e,pt,30))pp.push(`<span>Planned time<b>${fmt(pt)}</b></span>`);if(df(km,TG.km,.15))pp.push(`<span>Planned distance<b>${TG.km.toFixed(1)} km</b></span>`);if(df(vt,pv,8))pp.push(`<span>Planned elevation<b>+${Math.round(pv)} m</b></span>`)}
+ $("dsum2").innerHTML=hv+mv+pp.join("");
  const hrd=log.hr||[],blk=(free?(log.blocks||[]):PB).map(b=>({label:b.label,t0:b.t0,dur:b.dur,speed:b.speed,incline:b.incline}));
- const draw=()=>{$("dchart").innerHTML=(hrd.length?`<div class="lbl">Heart rate</div>`+hrchart(blk,hrd,tot,{h:190})+`<div class="lbl" style="margin-top:10px">Speed and incline${free?"":", planned vs actual"}</div>`:"")+chart(segs,tot,{planned:pl,h:hrd.length?110:150})};
+ const mk=(h1,h2)=>(hrd.length?`<div class="lbl">Heart rate</div>`+hrchart(blk,hrd,tot,{h:h1})+`<div class="lbl" style="margin-top:6px">Speed and incline${free?"":", planned vs actual"}</div>`:"")+chart(segs,tot,{planned:pl,h:h2});
+ const draw=()=>{const el=$("dchart"),two=hrd.length?1:0,m1=50,m2=two?40:50;el.innerHTML="<div>"+mk(m1,m2)+"</div>";
+  const ov=el.firstChild.offsetHeight-(two?m1+m2:m2),av=Math.max(two?100:60,el.clientHeight-ov-4);
+  const h1=two?Math.round(av*.58):0,h2=two?av-h1:av;el.innerHTML=mk(Math.min(240,h1),Math.min(two?170:260,h2))};SUMDRAW=draw;
  draw();if(hrd.length&&!ZN)loadZones().then(ok=>ok&&draw())}
 // ---- run archive: browser copy (localStorage) + server database (SQLite)
-const RUNKEY="tc_runs",RANK={recording:0,finished:1,uploaded:2};let RUNS_SRV=false,svBusy=false,svPend=null;
+var SUMDRAW=null;const RUNKEY="tc_runs",RANK={recording:0,finished:1,uploaded:2};let RUNS_SRV=false,svBusy=false,svPend=null;
 const rid=l=>"kiekerun-"+String(l.started_at).replace(/[-:]/g,"").slice(0,15);
 function locRead(){try{return JSON.parse(localStorage.getItem(RUNKEY))||[]}catch(e){return[]}}
 function locWrite(a){if(!a.length){try{localStorage.removeItem(RUNKEY)}catch(e){}return}for(let n=a.length;n>=1;n--){try{localStorage.setItem(RUNKEY,JSON.stringify(a.slice(0,n)));return}catch(e){}}}
