@@ -152,7 +152,7 @@ e.g. the sugar-mix version. Without `kind`, give `carbs_g` / `fluid_ml` directly
 
 `save_treadmill_workout` accepts it and writes a `Fuel plan` section (`@ 20:00 · 30 g carbs · 150 ml · Gel`) into the
 event description; "Today's workout" reads it back. KiekeRun shows the plan on the Plan screen and a "Next fuel" box in the
-Run top row (countdown, beep/vibration/voice when due, repeated every minute). Tap the box (from 30 s before) to mark it
+Run top row (countdown, beep/voice when due, repeated every minute). Tap the box (from 30 s before) to mark it
 taken; entries with carbs are logged into the feedback carb log. A fuel point is marked missed when the next one is due.
 
 ## AeT drift test
@@ -176,7 +176,7 @@ gives the Ten Percent Test: (LT - AeT) / LT.
 ## Mat workouts (Muscular Endurance, Core 15)
 
 `/mat` (button "Mat workouts" on the Plan screen) runs strength sessions without the treadmill, on iPhone or MacBook.
-Everything runs on timers (big countdown, rep counter, sound, vibration, wake lock); pause, +10 s, back and skip are always available.
+Everything runs on timers (big countdown, rep counter, sound, wake lock); pause, +10 s, back and skip are always available.
 ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up.
 
 * **ME** (Muscular Endurance, WO 1-14): exercises, load, rests and sets follow the progression table in `tcoach/mat.py`

@@ -75,7 +75,7 @@ body.rest .time{color:var(--ok)}
    <div id="info" class="mut small" style="margin-top:10px"></div>
   </div>
   <div class="card"><h2>Sound</h2><div class="row fill" style="align-items:flex-end"><label>Tones<select id="snd"><option value="beep">Beep</option><option value="chime">Chime</option><option value="wood">Wood block</option><option value="arcade">Arcade</option><option value="voice">Voice countdown</option><option value="off">Off</option></select></label><button id="sndtest">Test</button></div>
-<label style="flex-direction:row;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="vib" checked style="width:auto;min-height:0"> Vibration</label></div>
+</div>
   <button class="pri big" id="go">Start</button>
  </div>
 
@@ -132,10 +132,8 @@ const SND={
  arcade:{rep:()=>tone(990,.04,.05,"square"),count:()=>tone(440,.1,.07,"square"),go:()=>{tone(660,.08,.08,"square");tone(990,.18,.08,"square",.09)},end:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.1,.08,"square",i*.09))},
  voice:{rep:()=>tone(1400,.025,.05,"triangle"),count:n=>say(String(n)),go:()=>say("Go"),end:()=>say("Done. Well done.")}};
 function snd(kind,n){const k=$("snd").value;if(k==="off")return;const p=SND[k]||SND.beep;try{p[kind]&&p[kind](n)}catch(e){}}
-function buzz(p){if($("vib").checked)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
-try{const v=localStorage.getItem("mat_snd");if(v&&[...$("snd").options].some(o=>o.value===v))$("snd").value=v;if(localStorage.getItem("mat_vib")==="0")$("vib").checked=false}catch(e){}
+try{const v=localStorage.getItem("mat_snd");if(v&&[...$("snd").options].some(o=>o.value===v))$("snd").value=v}catch(e){}
 $("snd").onchange=()=>{try{localStorage.setItem("mat_snd",$("snd").value)}catch(e){}$("sndtest").click()};
-$("vib").onchange=()=>{try{localStorage.setItem("mat_vib",$("vib").checked?"1":"0")}catch(e){}};
 $("sndtest").onclick=()=>{snd("count",3);setTimeout(()=>snd("count",2),700);setTimeout(()=>snd("go"),1400)};
 
 /* ---------- choose ---------- */
@@ -182,7 +180,7 @@ function show(i){
  s.extra=s.extra||0;t0=performance.now();acc=0;
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
  if(s.t==="manual")$("tm").textContent="✓";
- buzz(60);if(s.t==="work")snd("go");else if(s.t==="rest"&&$("snd").value==="voice"&&/^(Next|Switch)/.test(s.label))say(s.label.replace(/^Next: /,"Next, ").replace(/ · /," "));listRender();tick()}
+ if(s.t==="work")snd("go");else if(s.t==="rest"&&$("snd").value==="voice"&&/^(Next|Switch)/.test(s.label))say(s.label.replace(/^Next: /,"Next, ").replace(/ · /," "));listRender();tick()}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
 function tick(){
  const s=steps[cur];if(!s||s.dur==null){$("pb").style.width="100%";return}
@@ -217,7 +215,7 @@ function finish(){stop();DURATION=Math.round((Date.now()-startedAt-pausedMs)/100
  $("run").classList.add("hide");$("done").classList.remove("hide");
  $("dt").textContent=WK.name+" finished";$("ds").textContent=Math.round(DURATION/60)+" min";
  FB={rpe:null,feel:null};$("note").value="";$("upok").classList.add("hide");$("upmsg").textContent="";$("up").dataset.done="";$("up").textContent="Upload to intervals.icu";gate();
- snd("end");buzz([200,100,200]);window.scrollTo(0,0)}
+ snd("end");window.scrollTo(0,0)}
 $("up").onclick=async()=>{if(!(FB.rpe&&FB.feel)||$("up").dataset.done)return;const b=$("up");b.disabled=true;$("upmsg").textContent="Uploading…";
  const body={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{rpe:FB.rpe,feel:FB.feel,note:$("note").value.trim()},paired_event_id:PAIRED};
  if(WK.kind==="me"){body.wo=WK.wo;body.sets=WK.sets}else if(WK.kind==="strength"){body.rounds=WK.rounds;body.vest=WK.vest}else{body.rounds=WK.rounds;body.hard=!!WK.hard}
