@@ -860,7 +860,7 @@ async function openRun(id,status){if(S)return;let log=(locRead().find(r=>r.id===
 
 // ---- run
 var S=null;let AC=null,wl=null,tick=null,hrt=null;
-function beep(n,f=880,len=.18){if(!$("snd").checked||!AC)return;for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.28;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.02)}}
+function beep(n,f=880,len=.18,vol=.4,type="sine"){if(!$("snd").checked||!AC)return;for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t=AC.currentTime+i*.28;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.02)}}
 const vib=p=>{try{if($("vib").checked&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const say=t=>{try{if($("spk").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}catch(e){}};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.S&&S){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}}});
@@ -893,12 +893,12 @@ function startRun(){if(!(W&&W.free)){try{localStorage.setItem("tc_json",$("json"
  beep(1,660);tick=setInterval(loop,200);clearInterval(hrt);hrt=setInterval(hrLoop,1000);hrLoop();loop()}
 function loop(force){if(!S||(S.paused&&!force)||S.hold)return;const e=elapsed();if(S.free)S.end=Math.max(1800,Math.ceil((e+300)/300)*300);else if(e>=S.end){finish(false);return}
  const i=curIdx(e),b=B[i],nb=B[i+1],rem=b.t0+b.dur-e;
- if(i!==S.idx){S.idx=i;setBlockVals(i);logEv();S.resent=false;S.mis=0;if(i>0)BLE.send(S.speed,S.incline);if(i>0){beep(3,1175);vib([300,100,300]);say(`Now ${b.speed} kilometres per hour, incline ${b.incline} percent`);S.nowUntil=Date.now()+6000}}
+ if(i!==S.idx){S.idx=i;setBlockVals(i);logEv();S.resent=false;S.mis=0;if(i>0)BLE.send(S.speed,S.incline);if(i>0){beep(4,1319,.2,.7,"square");vib([300,100,300]);say(`Now ${b.speed} kilometres per hour, incline ${b.incline} percent`);S.nowUntil=Date.now()+6000}}
  const bn=$("banner");
  if(S.nowUntil>Date.now()){bn.className="banner now";bn.textContent=`NOW: ${b.speed} km/h · ${b.incline}%`+""}
  else if(nb&&rem<=S.lead){bn.className="banner soon";bn.textContent=`in ${Math.ceil(rem)} s → ${nb.speed} km/h · ${nb.incline}%`+"";
-  if(S.alerted!==i){S.alerted=i;beep(2,880);vib(200);say(`In ${Math.ceil(rem)} seconds, ${nb.speed} kilometres per hour, incline ${nb.incline} percent`)}
-  if(rem<=3&&rem>0&&S.tk!==Math.ceil(rem)+"-"+i){S.tk=Math.ceil(rem)+"-"+i;beep(1,1000,.08)}}
+  if(S.alerted!==i){S.alerted=i;beep(3,1047,.22,.6,"square");vib(200);say(`In ${Math.ceil(rem)} seconds, ${nb.speed} kilometres per hour, incline ${nb.incline} percent`)}
+  if(rem<=3&&rem>0&&S.tk!==Math.ceil(rem)+"-"+i){S.tk=Math.ceil(rem)+"-"+i;beep(1,1319,.14,.6,"square")}}
  else{bn.className="banner";bn.textContent=b.label}
  $("blockrem").textContent=fmt(rem);
  const lv=BLE.cp&&BLE.on();const sv=lv&&BLE.live.speed!=null?BLE.live.speed:S.speed;$("vs").textContent=sv.toFixed(1);$("vp").textContent=pace(sv);$("vi").textContent=(lv&&BLE.live.incline!=null?BLE.live.incline:S.incline).toFixed(0);
