@@ -37,15 +37,13 @@ button:disabled{opacity:.4}
 .phase{font:700 16px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .phase.work{color:var(--ink)}.phase.rest{color:var(--ok)}
 .title{font:700 clamp(30px,8vw,46px)/1.05 var(--fd);text-transform:uppercase;font-style:italic;margin:2px 0}
-.time{font:700 clamp(110px,34vw,230px)/.95 var(--fd);font-style:italic;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}
+.time{font:700 clamp(90px,min(34vw,24vh),230px)/.95 var(--fd);font-style:italic;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}
 body.rest .time{color:var(--ok)}
-.reps{font:700 30px var(--fd);text-align:center;letter-spacing:.06em}
-.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}.dots i{width:14px;height:14px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line)}.dots i.on{background:var(--hl);border-color:var(--hl)}
 .cue{font-size:18px;text-align:center;min-height:26px}.cue.z3{color:var(--alert-tint-ink);font-weight:700}
-.bar{height:8px;background:var(--surface-2);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--hl)}
 .next{font:600 clamp(22px,6vw,30px)/1.15 var(--fd);letter-spacing:.03em}.next small{display:block;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .img{display:block;margin:6px auto;max-width:100%;max-height:34vh;border-radius:8px}
-#list{max-height:220px;overflow:auto;font-size:15px}#list div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}#list div.cur{color:var(--ink);font-weight:700}#list div.done{opacity:.4;text-decoration:line-through}
+#plan>summary{cursor:pointer;font:700 15px var(--fd);letter-spacing:.14em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}#plan>summary::-webkit-details-marker{display:none}#plan>summary::after{content:"+";font-size:22px;line-height:1}#plan[open]>summary::after{content:"–"}#plan[open]>summary{margin-bottom:8px}
+#list{max-height:30vh;overflow:auto;font-size:15px}#list div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}#list div.cur{color:var(--ink);font-weight:700}#list div.done{opacity:.4;text-decoration:line-through}
 .upok{display:flex;align-items:center;gap:12px;background:var(--ok);color:#fff;border-radius:8px;padding:16px;font:700 22px var(--fd);letter-spacing:.03em}
 .upok::before{content:"✓";display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ok);font-size:22px}
 .err{background:var(--alert-tint);color:var(--alert-tint-ink);border-radius:8px;padding:12px}
@@ -87,15 +85,12 @@ body.rest .time{color:var(--ok)}
    <div class="mut" id="su"></div>
    <img id="img" class="img hide" alt="">
    <div class="time" id="tm">0:00</div>
-   <div class="reps" id="rp"></div>
-   <div class="dots" id="dots"></div>
    <div class="cue" id="cue"></div>
-   <div class="bar"><i id="pb"></i></div>
   </div>
   <div class="card next" id="nx">–</div>
   <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
   <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><button class="dng" id="quit">Quit</button></div>
-  <div class="card"><h2>Plan (<span id="tot">–</span>)</h2><div id="list"></div></div>
+  <details class="card" id="plan"><summary>Plan (<span id="tot">–</span>)</summary><div id="list"></div></details>
  </div>
 
  <!-- 3 · feedback + upload -->
@@ -165,7 +160,6 @@ function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,
 let steps=[],cur=0,t0=0,acc=0,paused=false,timer=null,played=new Set(),startedAt=null,pausedMs=0,pausedAt=0,wl=null;
 async function lock(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");else if(wl){wl.release();wl=null}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)lock(true)});
-function dots(s){const d=$("dots");d.innerHTML="";if(s.t==="work"&&s.reps){for(let i=0;i<s.reps;i++)d.insertAdjacentHTML("beforeend","<i></i>")}}
 function listRender(){$("list").innerHTML=steps.map((s,i)=>`<div id="l${i}" class="${i<cur?"done":i===cur?"cur":""}">${s.label}</div>`).join("");const e=$("l"+cur);if(e)e.scrollIntoView({block:"nearest"})}
 function stepDur(s){return s.dur==null?null:s.dur+(s.extra||0)}
 function show(i){
@@ -175,7 +169,7 @@ function show(i){
  $("ti").textContent=s.label;$("su").textContent=s.cue||"";$("pos").textContent=(i+1)+" / "+steps.length;
  const im=$("img");im.classList.add("hide");
  if(s.img){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+s.img}
- $("cue").textContent="";$("cue").className="cue";$("rp").textContent="";dots(s);played=new Set();
+ $("cue").textContent="";$("cue").className="cue";played=new Set();
  const n=steps[i+1];$("nx").innerHTML=n?`<small>Next up</small>${n.label} · ${n.dur==null?"tap when done":fmt(n.dur)}`:"<small>Next up</small>End";
  s.extra=s.extra||0;t0=performance.now();acc=0;
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
@@ -183,10 +177,9 @@ function show(i){
  if(s.t==="work")snd("go");else if(s.t==="rest"&&$("snd").value==="voice"&&/^(Next|Switch)/.test(s.label))say(s.label.replace(/^Next: /,"Next, ").replace(/ · /," "));listRender();tick()}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
 function tick(){
- const s=steps[cur];if(!s||s.dur==null){$("pb").style.width="100%";return}
- const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);$("pb").style.width=Math.min(100,e/D*100)+"%";
- if(s.t==="work"&&s.reps){const k=Math.min(s.reps,Math.floor(e/s.tempo)+1);$("rp").textContent="Rep "+k+" / "+s.reps;
-  [...$("dots").children].forEach((d,i)=>d.classList.toggle("on",i<k));const key="r"+k;if(!played.has(key)&&e>.02){played.add(key);snd("rep")}}
+ const s=steps[cur];if(!s||s.dur==null)return
+ const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);
+ if(s.t==="work"&&s.reps){const k=Math.min(s.reps,Math.floor(e/s.tempo)+1);const key="r"+k;if(!played.has(key)&&e>.02){played.add(key);snd("rep")}}
  if(s.z3&&rem<=s.z3){$("cue").textContent="Now build up to Z3";$("cue").className="cue z3"}
  else if(rem<=3&&rem>0&&cur+1<steps.length&&s.t==="rest"){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
  if(e>=D){next()}}
