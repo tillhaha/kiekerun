@@ -212,3 +212,11 @@ def test_loose_mobility_entry():
     assert mat.parse_loose_mobility("Mobility", "M3 only")[1] == {"m": 3}
     assert mat.parse_loose_mobility("Z1 Easy", "TARGET:\n- Danach Mobility 20 min") is None
     assert mat.parse_loose_mobility("Z1 Easy", "easy") is None
+
+
+def test_mat_upload_without_rpe_feel(make3):
+    c, http = make3({("POST", "/activities/manual"): lambda kw: FakeResp(200, {"id": "i89"})})
+    body = {"kind": "core15", "rounds": 3, "started_at": "2026-11-30T17:00:00Z", "duration_s": 900,
+            "feedback": {"note": "ok"}}
+    r = c.post("/api/mat/upload", json=body, headers=AUTH).json()
+    assert r["ok"] and r["updated"] == [] and not http.puts

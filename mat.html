@@ -102,8 +102,6 @@ body.rest .time{color:var(--ok)}
   <div class="card"><h2>Done</h2><div class="title" id="dt">–</div><div class="mut" id="ds"></div></div>
   <div class="card" id="fb">
    <div id="upok" class="upok hide" role="status"></div>
-   <h2>RPE <span class="mut">1 very easy · 10 maximal</span></h2><div class="seg" id="rpe" style="margin-bottom:12px"></div>
-   <h2>Feel</h2><div class="seg" id="feel" style="margin-bottom:12px"></div>
    <h2>Note</h2><textarea id="note" placeholder="How did it go?"></textarea>
    <div class="mut small" id="upmsg" style="margin:8px 0"></div>
    <div class="row"><button class="big pri" id="up" disabled>Upload to intervals.icu</button></div>
@@ -204,21 +202,16 @@ $("go").onclick=()=>{if(!WK)return;steps=WK.steps;if(!steps.length)return;
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick()},100);show(0)};
 
 /* ---------- done + upload ---------- */
-let FB={rpe:null,feel:null};
-const FEEL=[[1,"Strong"],[2,"Good"],[3,"Normal"],[4,"Poor"],[5,"Weak"]];
-for(let i=1;i<=10;i++){const b=document.createElement("button");b.textContent=i;b.dataset.v=i;b.onclick=()=>{FB.rpe=i;gate()};$("rpe").appendChild(b)}
-FEEL.forEach(([v,l])=>{const b=document.createElement("button");b.textContent=l;b.dataset.v=v;b.onclick=()=>{FB.feel=v;gate()};$("feel").appendChild(b)});
-function gate(){document.querySelectorAll("#rpe button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===FB.rpe));
- document.querySelectorAll("#feel button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===FB.feel));
- if(!$("up").dataset.done)$("up").disabled=!(FB.rpe&&FB.feel)}
+
+function gate(){if(!$("up").dataset.done)$("up").disabled=false}
 let DURATION=0;
 function finish(){stop();DURATION=Math.round((Date.now()-startedAt-pausedMs)/1000*X);
  $("run").classList.add("hide");$("done").classList.remove("hide");
  $("dt").textContent=WK.name+" finished";$("ds").textContent=Math.round(DURATION/60)+" min";
- FB={rpe:null,feel:null};$("note").value="";$("upok").classList.add("hide");$("upmsg").textContent="";$("up").dataset.done="";$("up").textContent="Upload to intervals.icu";gate();
+ $("note").value="";$("upok").classList.add("hide");$("upmsg").textContent="";$("up").dataset.done="";$("up").textContent="Upload to intervals.icu";gate();
  snd("end");window.scrollTo(0,0)}
-$("up").onclick=async()=>{if(!(FB.rpe&&FB.feel)||$("up").dataset.done)return;const b=$("up");b.disabled=true;$("upmsg").textContent="Uploading…";
- const body={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{rpe:FB.rpe,feel:FB.feel,note:$("note").value.trim()},paired_event_id:PAIRED};
+$("up").onclick=async()=>{if($("up").dataset.done)return;const b=$("up");b.disabled=true;$("upmsg").textContent="Uploading…";
+ const body={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{note:$("note").value.trim()},paired_event_id:PAIRED};
  if(WK.kind==="me"){body.wo=WK.wo;body.sets=WK.sets}else if(WK.kind==="mobility"){body.m=WK.m}else if(WK.kind==="strength"){body.rounds=WK.rounds;body.vest=WK.vest}else{body.rounds=WK.rounds;body.hard=!!WK.hard}
  try{await API("/api/mat/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   b.dataset.done="1";b.textContent="Uploaded";$("upmsg").textContent="";const u=$("upok");u.textContent="Uploaded to intervals.icu";u.classList.remove("hide");window.scrollTo(0,0)}
