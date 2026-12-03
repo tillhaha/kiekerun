@@ -115,7 +115,7 @@ body.rest .time{color:var(--ok)}
 <script>
 const $=id=>document.getElementById(id);
 const X=+(new URLSearchParams(location.search).get("x"))||1;   // test: run the clock faster
-async function API(path,opt){let r;try{r=await fetch(path,opt)}catch(e){throw Error("backend not reachable")}
+async function API(path,opt){let r;try{opt=Object.assign({},opt,{headers:Object.assign({"X-KR":"1"},(opt||{}).headers)});r=await fetch(path,opt);if(r.status===401){location.href="/login?next="+encodeURIComponent(location.pathname);throw Error("login required")}}catch(e){throw Error("backend not reachable")}
  let j=null;try{j=await r.json()}catch(e){}
  if(!r.ok)throw Error((j&&j.detail)||"HTTP "+r.status);return j}
 const fmt=s=>{s=Math.max(0,Math.ceil(s-1e-6));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};

@@ -2,7 +2,7 @@
 
 Environment (set in Coolify, never in the repo or the page):
   INTERVALS_API_KEY, INTERVALS_ATHLETE_ID   intervals.icu access
-  KIEKERUN_USER, KIEKERUN_PASSWORD          HTTP Basic login for page + API
+  KIEKERUN_USER, KIEKERUN_PASSWORD          login for page + API: form at /login with a 60-day session cookie (HTTP Basic still accepted for scripts)
   TZ_NAME                                   default Europe/Berlin (what "today" means)
   MCP_TOKEN                                 secret path of the read-only coach connector (/mcp/<token>)
   TRUSTED_PROXY_HOPS                        reverse proxies in front (default 1: Coolify/Traefik), for the client IP
@@ -26,7 +26,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from urllib.parse import parse_qs, quote
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 import requests
 from pydantic import BaseModel
@@ -41,6 +42,7 @@ from tcoach.fit_writer import write_fit
 from tcoach import mat as matmod
 from tcoach.intervals_client import IntervalsClient, IntervalsError
 from tcoach.intervals_text import parse_intervals_text
+from server import login as loginmod
 from tcoach.machine import has_errors, validate
 from tcoach.models import Workout
 from tcoach.outdoor import build_model, is_outdoor_text, parse_outdoor, to_treadmill
@@ -83,6 +85,9 @@ def authenticate(request: Request, c: HTTPBasicCredentials | None) -> bool:
     wait = FAILS.retry_after(ip)
     if wait:
         raise _too_many(wait)
+    user, pw = _creds()
+    if loginmod.valid(request.cookies.get(loginmod.COOKIE), user, pw):
+        return True
     if c is None:
         return False
     if _check(c):
@@ -104,13 +109,29 @@ def _check(c: HTTPBasicCredentials | None) -> bool:
                 and secrets.compare_digest(c.password.encode(), pw.encode()))
 
 
+def _unauth(request: Request) -> HTTPException:
+    """The pages' own fetch() calls send X-KR so a lapsed session never opens the browser's Basic popup."""
+    h = {} if request.headers.get("x-kr") else {"WWW-Authenticate": 'Basic realm="kiekerun"'}
+    return HTTPException(401, "login required", headers=h)
+
+
+def _page_gate(request: Request, c: HTTPBasicCredentials | None):
+    """None = go ahead; a redirect to the login form for browsers; 401 for everything else (scripts, tests)."""
+    user, pw = _creds()
+    if not (user and pw) or authenticate(request, c):
+        return None
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/login?next=" + quote(request.url.path), status_code=303)
+    raise _unauth(request)
+
+
 def require_login(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
     """Protects /api. Fails closed when no login is configured."""
     user, pw = _creds()
     if not (user and pw):
         raise HTTPException(503, "API disabled: set KIEKERUN_USER and KIEKERUN_PASSWORD")
     if not authenticate(request, c):
-        raise HTTPException(401, "login required", headers={"WWW-Authenticate": 'Basic realm="kiekerun"'})
+        raise _unauth(request)
 
 
 def client() -> IntervalsClient:
@@ -132,13 +153,66 @@ def _intervals_call(fn, *a, **kw):
         raise HTTPException(502, str(exc))
 
 
+# ---------------------------------------------------------------- login form (session cookie)
+def _set_cookie(request: Request, resp: Response) -> Response:
+    user, pw = _creds()
+    secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    resp.set_cookie(loginmod.COOKIE, loginmod.make(user, pw), max_age=loginmod.MAX_AGE, httponly=True,
+                    samesite="lax", secure=secure, path="/")
+    return resp
+
+
+def _with_session(request: Request, resp: Response) -> Response:
+    """Renews the cookie (rolling 60 days) whenever a page is opened with a valid one."""
+    user, pw = _creds()
+    if loginmod.valid(request.cookies.get(loginmod.COOKIE), user, pw):
+        _set_cookie(request, resp)
+    return resp
+
+
+@app.get("/login")
+def login_page(request: Request, next: str = "/"):
+    user, pw = _creds()
+    if not (user and pw):
+        raise HTTPException(503, "login disabled: set KIEKERUN_USER and KIEKERUN_PASSWORD")
+    nxt = loginmod.safe_next(next)
+    if loginmod.valid(request.cookies.get(loginmod.COOKIE), user, pw):
+        return RedirectResponse(nxt, status_code=303)
+    return HTMLResponse(loginmod.page(nxt), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/login")
+async def login_submit(request: Request):
+    user, pw = _creds()
+    if not (user and pw):
+        raise HTTPException(503, "login disabled: set KIEKERUN_USER and KIEKERUN_PASSWORD")
+    ip = client_ip(request)
+    wait = FAILS.retry_after(ip)
+    if wait:
+        raise _too_many(wait)
+    form = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
+    got = lambda k: (form.get(k) or [""])[0]
+    nxt = loginmod.safe_next(got("next"))
+    if _check(HTTPBasicCredentials(username=got("username"), password=got("password"))):
+        FAILS.ok(ip)
+        return _set_cookie(request, RedirectResponse(nxt, status_code=303))
+    FAILS.fail(ip)
+    return HTMLResponse(loginmod.page(nxt, "Wrong username or password."), status_code=401,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/logout")
+def logout():
+    resp = RedirectResponse("/login", status_code=303)
+    resp.delete_cookie(loginmod.COOKIE, path="/")
+    return resp
+
+
 # ---------------------------------------------------------------- page
 @app.get("/")
 def page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
-    user, pw = _creds()
-    if user and pw and not authenticate(request, c):  # protect the page too once a login is configured
-        raise HTTPException(401, "login required", headers={"WWW-Authenticate": 'Basic realm="kiekerun"'})
-    return FileResponse(ROOT / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
+    gate = _page_gate(request, c)  # protect the page too once a login is configured
+    return gate or _with_session(request, FileResponse(ROOT / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"}))
 
 
 # ---------------------------------------------------------------- api
@@ -308,10 +382,8 @@ def plan(body: PlanIn):
 
 @app.get("/mat")
 def mat_page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
-    user, pw = _creds()
-    if user and pw and not authenticate(request, c):
-        raise HTTPException(401, "login required", headers={"WWW-Authenticate": 'Basic realm="kiekerun"'})
-    return FileResponse(ROOT / "mat.html", media_type="text/html", headers={"Cache-Control": "no-cache"})
+    gate = _page_gate(request, c)
+    return gate or _with_session(request, FileResponse(ROOT / "mat.html", media_type="text/html", headers={"Cache-Control": "no-cache"}))
 
 
 # ---------------------------------------------------------------- mat workouts (ME, Core 15)

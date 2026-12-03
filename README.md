@@ -200,3 +200,11 @@ The mobility library of the training-principles doc runs on `/mat` as kind **Mob
 M4 Quads and downhill recovery, M5 Full-body reset). One-sided exercises run right, then left (5 s to switch); every exercise gets a 10 s
 "Next up" with equipment and cue (5 s inside the M5 flow). Calendar marker: `KiekeRun: mobility m=3`; the MCP tool `save_mat_workout`
 takes `kind: "mobility"` and `m: 1-5`. Sessions take 18-21 min including the changes.
+
+### Login
+Browsers get a real login form at `/login` (username and password fields that Safari, iCloud Keychain and other password managers can save)
+and then a signed session cookie (`kr_session`, 60 days, renewed whenever a page is opened, HttpOnly, SameSite=Lax, Secure behind HTTPS).
+The cookie is derived from `KIEKERUN_USER`/`KIEKERUN_PASSWORD`, so changing the password in Coolify signs every device out.
+`/logout` clears it. HTTP Basic still works for scripts (`curl -u user:pass`), failed logins count towards the same per-IP lockout,
+and the MCP connector path (`/mcp/<token>`) is unchanged.
+

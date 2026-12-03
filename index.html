@@ -698,7 +698,7 @@ async function startVoice(){
   catch(e){$("fbmicmsg").textContent="Speech input: "+(e.message||e.name||e)}finally{micOff()}};
  mr.start();vrec={stop:()=>{if(mr.state!=="inactive")mr.stop()},cancel:()=>{mr.onstop=()=>{clearTimeout(tmo);rel();vrec=null;micOff()};if(mr.state!=="inactive")mr.stop()}};
  $("fbmicmsg").textContent="";$("fbmic").textContent="Stop"}
-fetch("/api/voice").then(r=>r.ok?r.json():{}).then(d=>{if(d&&d.enabled&&CANREC){VOICE=true;$("fbmic").hidden=false;$("fbmicmsg").textContent=""}}).catch(()=>{});
+fetch("/api/voice",{headers:{"X-KR":"1"}}).then(r=>r.ok?r.json():{}).then(d=>{if(d&&d.enabled&&CANREC){VOICE=true;$("fbmic").hidden=false;$("fbmicmsg").textContent=""}}).catch(()=>{});
 $("fbmic").onclick=()=>{if(vrec){vrec.stop();return}if(rec){rec.stop();return}
  if(VOICE){startVoice().catch(e=>{vrec=null;micOff();$("fbmicmsg").textContent=(e&&e.name==="NotAllowedError")?"Microphone not allowed (browser settings).":"Microphone: "+(e.message||e.name||e)});return}
  const base=$("fbnote").value.replace(/\s+$/,"");let fin="";
@@ -710,7 +710,7 @@ $("fbmic").onclick=()=>{if(vrec){vrec.stop();return}if(rec){rec.stop();return}
  $("fbmicmsg").textContent="";$("fbmic").textContent="Stop";
  try{rec.start()}catch(e){rec=null;$("fbmic").textContent="Speak"}};
 // ---- intervals.icu bridge (backend routes under /api, same origin, browser login)
-async function API(path,opt){let r;try{r=await fetch(path,opt)}catch(e){throw Error("backend not reachable"+(location.protocol==="file:"?" (open the page from the server, not as a file)":""))}
+async function API(path,opt){let r;try{opt=Object.assign({},opt,{headers:Object.assign({"X-KR":"1"},(opt||{}).headers)});r=await fetch(path,opt);if(r.status===401){location.href="/login?next="+encodeURIComponent(location.pathname);throw Error("login required")}}catch(e){throw Error("backend not reachable"+(location.protocol==="file:"?" (open the page from the server, not as a file)":""))}
  let j=null;try{j=await r.json()}catch(e){}
  if(!r.ok)throw Error(j&&j.detail||(r.status===404?"backend not running (Coolify build pack must be Dockerfile)":"HTTP "+r.status));return j}
 function planMsg(t,err){const m=$("todaymsg");m.textContent=t;m.hidden=!t;m.style.color=err?"var(--alert-tint-ink)":""}
