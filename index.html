@@ -77,6 +77,11 @@ button.big{height:64px;padding:0 56px;font-size:24px}
 .steps span.on{background:var(--ink);color:var(--bg);border-color:transparent}
 [data-theme="night"] .steps span.on{background:var(--highlight);color:var(--highlight-ink)}
 .tools{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.noworkout .rt{display:none}   /* Bluetooth and alert settings only matter once a run workout is loaded */
+#todaybtn{height:54px}
+.recent.loadrow{flex-direction:row;gap:8px}
+.recent.loadrow button{flex:1 1 0;min-width:0;height:54px;padding:0 10px;justify-content:center;text-align:center;background:var(--surface);border-color:var(--ink)}
+.recent.loadrow button b{flex:none;text-align:center}
 #clock{font:600 20px var(--fd);color:var(--ink);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 #btstat{padding:8px 14px;background:var(--alert-tint);color:var(--alert-tint-ink);border-radius:var(--r);font-size:13px}
 #btstat.info{background:var(--surface-2);color:var(--muted)}
@@ -309,6 +314,15 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:12px}
 
 /* narrow screens: stack and scroll */
+@media (max-width:700px){
+  .top{grid-template-columns:1fr auto;gap:8px 10px}
+  .brand{font-size:20px}#clock{display:none}
+  .tools{gap:6px}
+  .tools .icon,.tools #themebtn,.tools .pill{width:auto;min-width:42px;height:42px;padding:0 10px}
+  .tools .icon{width:42px;padding:0}
+  .steps{width:100%;gap:4px}.steps span{flex:1;text-align:center;padding:6px 4px;font-size:12px;letter-spacing:.08em}
+}
+@media (max-width:420px){body:not(.noworkout) .brand{font-size:0;gap:0}.tools{gap:5px}.tools .pill{padding:0 8px;gap:5px}.tools .icon{width:40px}.tools .icon,.tools #themebtn,.tools .pill{min-width:40px;height:40px}}
 @media (max-width:900px){
   .app{height:auto;min-height:0}
   .top{grid-template-columns:1fr auto}.steps{grid-column:1/-1;grid-row:2;justify-content:center}
@@ -329,9 +343,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
     <div class="tools">
       <span id="clock"></span>
       <button class="icon" id="themebtn" title="Switch light / dark" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24"><path id="themeic" d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></button>
-      <button class="pill" id="btcon" title="Connect treadmill (Bluetooth)" aria-label="Connect treadmill via Bluetooth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="1.6"/><path d="M13.5 8l-2.2 4.2 3.2 2.3V19M11.3 12.2L8 13.5M14 9l3 1.8M4 21.5h16"/></svg></button>
-      <button class="pill" id="hrcon" title="Connect heart-rate strap (Bluetooth)" aria-label="Connect heart-rate strap via Bluetooth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span class="hrt">HR</span></button>
-      <button class="icon" id="alertbtn" title="Alert settings" aria-label="Alert settings"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0"/></svg></button>
+      <button class="pill rt" id="btcon" title="Connect treadmill (Bluetooth)" aria-label="Connect treadmill via Bluetooth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="1.6"/><path d="M13.5 8l-2.2 4.2 3.2 2.3V19M11.3 12.2L8 13.5M14 9l3 1.8M4 21.5h16"/></svg></button>
+      <button class="pill rt" id="hrcon" title="Connect heart-rate strap (Bluetooth)" aria-label="Connect heart-rate strap via Bluetooth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span class="hrt">HR</span></button>
+      <button class="icon rt" id="alertbtn" title="Alert settings" aria-label="Alert settings"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0"/></svg></button>
     </div>
   </header>
   <div id="btstat" hidden></div>
@@ -372,7 +386,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
       <div class="card loadcol">
         <h2 class="lbl">Load workout</h2>
         <button class="pri" id="todaybtn">Today's workout</button>
-        <div class="recent"><button id="freebtn" type="button"><b>Free run</b></button><button id="matbtn" type="button"><b>Mat workouts</b></button></div>
+        <div class="recent loadrow"><button id="freebtn" type="button"><b>Free run</b></button><button id="matbtn" type="button"><b>Mat workouts ›</b></button></div>
         <div class="muted" id="todaymsg" hidden></div>
         <div class="recent" id="todaylist"></div>
         <h2 class="lbl">Examples</h2>
@@ -520,7 +534,7 @@ function validate(bl){const is=[];bl.forEach((b,i)=>{
  if(i&&Math.abs(b.speed-bl[i-1].speed)>6)is.push(["warn",`Block ${i+1}: big speed jump`]);
  if(i&&Math.abs(b.incline-bl[i-1].incline)>15)is.push(["warn",`Block ${i+1}: big incline jump`])});return is}
 let W=null,B=[],FUEL=[],PLANNED=null;
-function parse(){const box=$("issues"),sum=$("sum");box.innerHTML="";sum.innerHTML="";$("pvtl").innerHTML="";$("pvtab").innerHTML="";$("pvfuel").hidden=true;FUEL=[];$("ctaname").textContent="No workout loaded";$("ctanote").textContent="Pick an example or drop your own workout.";$("start").disabled=true;$("readytxt").textContent="Load a workout to start";W=null;
+function parse0(){const box=$("issues"),sum=$("sum");box.innerHTML="";sum.innerHTML="";$("pvtl").innerHTML="";$("pvtab").innerHTML="";$("pvfuel").hidden=true;FUEL=[];$("ctaname").textContent="No workout loaded";$("ctanote").textContent="Pick an example or drop your own workout.";$("start").disabled=true;$("readytxt").textContent="Load a workout to start";W=null;
  const txt=$("json").value.trim();if(!txt)return;
  try{W=JSON.parse(txt);B=flat(W);if(!B.length)throw Error("no blocks")}catch(e){box.innerHTML=`<div class="issue error">${e.message}</div>`;$("pastebox").open=true;$("readytxt").textContent="The JSON has an error";W=null;return}
  const dur=B.reduce((a,b)=>a+b.dur,0);try{FUEL=fuelOf(W,dur)}catch(e){box.innerHTML=`<div class="issue error">fuel: ${e.message}</div>`;FUEL=[]}
@@ -530,7 +544,7 @@ function parse(){const box=$("issues"),sum=$("sum");box.innerHTML="";sum.innerHT
  renderPreview(B);renderFuelPv(dur);$("start").disabled=is.some(i=>i[0]==="error");
  $("readytxt").textContent=$("start").disabled?"Fix the errors above to start":is.length?"Ready, with "+is.length+" warning"+(is.length>1?"s":""):"All blocks within treadmill limits"}
 $("json").oninput=()=>{PLANNED=null;parse()};
-function loadFree(){PLANNED=null;W={name:"Free run",free:true,blocks:[]};B=[{label:"Free run",t0:0,dur:86400,speed:3,incline:0}];FUEL=[];
+function loadFree0(){PLANNED=null;W={name:"Free run",free:true,blocks:[]};B=[{label:"Free run",t0:0,dur:86400,speed:3,incline:0}];FUEL=[];
  $("issues").innerHTML="";$("sum").innerHTML="";$("pvtl").innerHTML="";$("pvtab").innerHTML="";$("pvfuel").hidden=true;
  $("ctaname").textContent="Free run";$("ctanote").textContent="No plan: you set speed and incline with the big buttons on the run screen. The treadmill starts at 3.0 km/h and 0% and everything is recorded like any other run.";
  $("readytxt").textContent="Free run ready";$("start").disabled=false}
@@ -730,7 +744,10 @@ const HASH={setup:"#plan",run:"#run",done:"#summary"};
 /* A running workout owns the page (the plan must not change under it); otherwise Plan and the last Summary can be visited freely. */
 const canGo=n=>S?n==="run":n==="setup"||(n==="done"&&!!LAST_LOG);
 function renderSteps(){const o=["setup","run","done"],c=o.indexOf(SCREEN);o.forEach((k,x)=>{$("st-"+k).className=(x===c?"on":x<c?"past":"")+(x!==c&&canGo(k)?" go":"")})}
-function show(n,push=true){SCREEN=n;if(n==="setup")refreshRuns();renderSt();["setup","run","done"].forEach(k=>$(k).hidden=k!==n);renderSteps();window.scrollTo(0,0);
+function syncTools(){document.body.classList.toggle("noworkout",!W&&SCREEN==="setup")}
+function parse(){const r=parse0.apply(this,arguments);syncTools();return r}
+function loadFree(){const r=loadFree0.apply(this,arguments);syncTools();return r}
+function show(n,push=true){SCREEN=n;syncTools();if(n==="setup")refreshRuns();renderSt();["setup","run","done"].forEach(k=>$(k).hidden=k!==n);renderSteps();window.scrollTo(0,0);
  if(push&&location.hash!==HASH[n])try{history.pushState(null,"",HASH[n])}catch(e){}}
 ["setup","run","done"].forEach(k=>$("st-"+k).onclick=()=>{if(k!==SCREEN&&canGo(k))show(k)});
 function fromHash(){const n=Object.keys(HASH).find(k=>HASH[k]===location.hash)||"setup";show(canGo(n)?n:(S?"run":"setup"),false);if(location.hash!==HASH[SCREEN])try{history.replaceState(null,"",HASH[SCREEN])}catch(e){}}
