@@ -81,7 +81,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": _RANGE}},
     {"name": "get_mat_progress",
      "description": "Progress of the mat workouts in KiekeRun: for 'me' (Muscular Endurance, WO 1-14, one block of 8-14 weekly "
-                    "sessions) and 'core15' the last done session (from activities) and the already planned ones (from the calendar), "
+                    "sessions), 'core15', 'strength' and 'mobility' the last done session (from activities) and the already planned ones (from the calendar), "
                     "plus next_wo for ME. Use it before planning a week so the progression continues (WO + 1 per weekly session; "
                     "after a missed week go back two WOs; recovery weeks: Core with 2 rounds).",
      "inputSchema": {"type": "object", "properties": {}}},
@@ -106,14 +106,17 @@ WRITE_TOOLS = [
                     "kind 'me' = Muscular Endurance with wo 1-14 (the progression: load, rests and exercises per WO are built in; "
                     "optional sets 4-8), kind 'core15' = Core 15 (rounds 2-4, default 3; hard=true for 45 s/5 s) or kind "
                     "'strength' = Uphill Athlete Stage 3 at home with a weight vest (rounds 3-5, default 4; vest = kg, default 8, "
-                    "0 = none): step-up, push-up, step-down, push-up, lunge per round, then single-leg RDL and Nordic curls. "
+                    "0 = none): step-up, push-up, step-down, push-up, lunge per round, then single-leg RDL and Nordic curls, or "
+                    "'mobility' = the mobility library with m 1-5 (M1 Hips, M2 Calves/ankles/feet, M3 Hamstrings/glutes/back, "
+                    "M4 Quads and downhill recovery, M5 Full-body reset; about 18-21 min with ball, roller and band). "
                     "KiekeRun runs it with timers from the marker line it writes into the description. "
                     "Saving the same name on the same day updates it in place. Use get_mat_progress first to pick the next WO.",
      "inputSchema": {"type": "object", "required": ["date", "kind"], "properties": {
-         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15", "strength"]},
+         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15", "strength", "mobility"]},
          "wo": {"type": "integer", "minimum": 1, "maximum": 14}, "sets": {"type": "integer", "minimum": 4, "maximum": 8},
          "rounds": {"type": "integer", "minimum": 2, "maximum": 5}, "hard": {"type": "boolean"},
          "vest": {"type": "integer", "minimum": 0, "maximum": 20, "description": "strength only: weight vest in kg"},
+         "m": {"type": "integer", "minimum": 1, "maximum": 5, "description": "mobility only: M1-M5"},
          "notes": {"type": "string", "maxLength": 1000}}},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
     {"name": "save_treadmill_workout",
@@ -277,11 +280,13 @@ def _write(name: str, args: dict, cl: IntervalsClient, today: str) -> dict:
     if name == "save_mat_workout":
         day = _check_date(args.get("date"), today)
         kind = args.get("kind")
-        kw = {k: args.get(k) for k in ("wo", "sets", "rounds", "vest") if args.get(k) is not None}
+        kw = {k: args.get(k) for k in ("wo", "sets", "rounds", "vest", "m") if args.get(k) is not None}
         if args.get("hard"):
             kw["hard"] = True
         if kind == "me" and "wo" not in kw:
             raise ValueError("wo (1-14) is required for kind me")
+        if kind == "mobility" and "m" not in kw:
+            raise ValueError("m (1-5) is required for kind mobility")
         w = matmod.build(kind, **kw)
         notes = args.get("notes") or ""
         if not isinstance(notes, str) or len(notes) > 1000:

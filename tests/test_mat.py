@@ -178,3 +178,29 @@ def test_bundled_stick_figures_cover_strength_exercises(make3, tmp_path, monkeyp
     for img in {s["img"] for s in mat.build("strength")["steps"] if s.get("img")}:
         r = c.get(f"/api/mat/img/{img}", headers=AUTH)
         assert r.status_code == 200 and b"<svg" in r.content, img
+
+
+def test_mobility_m1_to_m5():
+    for m in range(1, 6):
+        w = mat.build("mobility", m=m)
+        assert w["kind"] == "mobility" and w["m"] == m and w["name"].startswith(f"M{m} ")
+        assert 15 * 60 <= w["duration_s"] <= 22 * 60
+        work = [s for s in w["steps"] if s["t"] == "work"]
+        assert work and all(s["dur"] and "reps" not in s for s in work)
+        for s in work:  # one-sided exercises always come as right + left
+            if s["label"].endswith("RIGHT"):
+                assert any(x["label"] == s["label"].replace("RIGHT", "LEFT") for x in work)
+    m1 = mat.build("mobility", m=1)
+    assert [s["label"] for s in m1["steps"] if s["t"] == "work"][:4] == [
+        "Child's pose", "World's greatest stretch · RIGHT", "World's greatest stretch · LEFT", "Couch stretch · RIGHT"]
+    assert next(s for s in m1["steps"] if s["label"] == "Couch stretch · RIGHT")["dur"] == 120
+    assert "Lacrosse ball" in next(s for s in m1["steps"] if s["label"] == "Glute smash · RIGHT")["cue"]
+    m5 = mat.build("mobility", m=5)
+    assert sum(1 for s in m5["steps"] if s["t"] == "work" and s["label"].startswith("Couch stretch")) == 4
+    kind, kw = mat.parse_marker(mat.marker("mobility", m=4))
+    assert kind == "mobility" and kw == {"m": 4}
+    assert mat.title("mobility", m=2) == "M2 Calves, ankles and feet"
+    assert "Couch stretch 2 min per side" in mat.overview(m1)
+    for bad in (0, 6, None, True, "3"):
+        with pytest.raises(ValueError):
+            mat.build("mobility", m=bad)

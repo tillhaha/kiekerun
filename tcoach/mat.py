@@ -1,9 +1,10 @@
-"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14), Core 15 and Strength (Stage 3 at home, weight vest).
+"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14), Core 15, Strength (Stage 3 at home, weight vest) and Mobility M1-M5.
 
 A planned calendar entry carries a one-line marker in its description, e.g.
     KiekeRun: me wo=5 sets=5
     KiekeRun: core15 rounds=3
     KiekeRun: strength rounds=4 vest=8
+    KiekeRun: mobility m=3
 The page turns the marker into timed steps (everything runs on timers). The progression lives here, so
 the planner (Claude) only writes the marker, and the page can rebuild the exact same session.
 """
@@ -12,7 +13,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-KINDS = ("me", "core15", "strength")
+KINDS = ("me", "core15", "strength", "mobility")
 ME_REPS = 10
 
 # WO: (default sets, load, rest between sets s, rest between right/left s, rest between exercises s, note)
@@ -187,6 +188,87 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
             "steps": steps, "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 
+# ---- Mobility library M1-M5 (from the "Mobility" tab of the training principles doc) ---------------------
+# name, total seconds (both sides together), unilateral, dose hint shown in the cue
+MOB = {
+    1: ("M1 Hips", "Desk days or long sitting; before hill or Z3 sessions", [
+        ("Child's pose", 30, False, ""), ("World's greatest stretch", 120, True, "6 reps per side"),
+        ("Couch stretch", 240, True, ""), ("Banded hip distraction", 240, True, ""),
+        ("Glute smash", 120, True, ""), ("Pigeon stretch", 120, True, ""),
+        ("90/90", 120, True, "12 reps per side"), ("Deep squat", 60, False, "")]),
+    2: ("M2 Calves, ankles and feet", "After long runs, downhill reps or treadmill -6 %", [
+        ("Downward dog walk", 90, True, "12 reps per side"), ("Plantar ball roll", 180, True, ""),
+        ("Calf smash", 240, True, ""), ("Banded ankle mobilization", 240, True, ""),
+        ("Shin roll", 120, True, ""), ("Deep squat", 60, False, ""), ("Hamstring stretch", 60, True, "")]),
+    3: ("M3 Hamstrings, glutes and back", "After strength days; tight hamstrings or lower back", [
+        ("Back rolls", 30, False, ""), ("Downward dog walk", 90, True, "12 reps per side"),
+        ("Hamstring floss", 240, True, ""), ("Glute smash", 180, True, ""), ("Pigeon stretch", 120, True, ""),
+        ("Banded hamstring stretch", 120, True, ""), ("World's greatest stretch", 120, True, "6 reps per side"),
+        ("Child's pose", 60, False, "")]),
+    4: ("M4 Quads and downhill recovery", "Day after an Alps day, a back-to-back weekend or a race. Light pressure only: blood flow, not working into sore spots", [
+        ("Quad smash", 240, True, ""), ("Calf smash", 180, True, ""), ("Couch stretch, gentle", 180, True, ""),
+        ("Deep lunge", 60, True, ""), ("Plantar ball roll", 120, True, ""), ("T-spine extension", 120, False, ""),
+        ("Back rolls", 30, False, ""), ("Child's pose", 60, False, "")]),
+    5: ("M5 Full-body reset", "Rest day or recovery week", [
+        ("Child's pose", 20, False, ""), ("Cobra", 20, False, ""), ("Downward dog walk", 40, True, "12 reps per side"),
+        ("Deep lunge", 40, True, ""), ("Couch stretch", 40, True, ""), ("Pigeon stretch", 40, True, ""),
+        ("90/90", 40, True, "12 reps per side"), ("Deep squat", 30, False, ""),
+        ("World's greatest stretch", 60, True, ""), ("Hamstring stretch", 30, True, ""), ("Back rolls", 20, False, ""),
+        ("Couch stretch", 240, True, "long hold"), ("Calf smash", 240, True, ""), ("T-spine extension", 120, False, ""),
+        ("Open book", 120, True, "8 reps per side")]),
+}
+MOB_FLOW = 11  # M5: the first 11 exercises are the 7-minute flow
+# equipment and cue per exercise
+MOB_CUE = {
+    "Child's pose": ("", "Hips back to the heels, arms long, breathe into the lower back"),
+    "Cobra": ("", "Hips on the floor, press the chest up, shoulders away from the ears"),
+    "World's greatest stretch": ("", "Deep lunge, inside elbow towards the floor, then rotate and reach the top arm up"),
+    "Couch stretch": ("", "Back knee against the wall, squeeze the glute, ribs down"),
+    "Couch stretch, gentle": ("", "Back knee against the wall, squeeze the glute, only a gentle stretch"),
+    "Banded hip distraction": ("Band", "Band high around the thigh, pulling backward; sink into a lunge"),
+    "Glute smash": ("Lacrosse ball", "Sit on the ball, ankle crossed over the other knee; roll slowly and pause on tight spots"),
+    "Pigeon stretch": ("", "Shin across in front, hips square, fold forward and breathe"),
+    "90/90": ("", "Both knees at 90 degrees, rotate from side to side, chest tall"),
+    "Deep squat": ("", "Elbows press the knees out, chest tall, heels down"),
+    "Downward dog walk": ("", "Hips high, bend one knee and then the other, press the heels down"),
+    "Plantar ball roll": ("Lacrosse ball", "Standing, slow pressure from heel to forefoot"),
+    "Calf smash": ("Lacrosse ball or roller", "Pause on tight spots and flex the ankle"),
+    "Banded ankle mobilization": ("Band", "Band low around the ankle; drive the knee over the toes"),
+    "Shin roll": ("Foam roller", "Kneel with the shins on the roller; roll from the ankle to just below the knee"),
+    "Hamstring stretch": ("", "Straight leg, hinge from the hips, flat back"),
+    "Back rolls": ("", "Roll along the spine, knees to the chest, small rocking"),
+    "Hamstring floss": ("Ball and box", "Sit on a ball on a box; extend and bend the knee"),
+    "Banded hamstring stretch": ("Band", "On your back, band around the foot, straight leg up; 5 s press into the band, then relax and pull further"),
+    "Quad smash": ("Foam roller", "Slow passes, contract and relax"),
+    "Deep lunge": ("", "Back knee down or up, hips forward, chest tall"),
+    "T-spine extension": ("Foam roller", "Roller across the upper back; arch over it segment by segment"),
+    "Open book": ("", "Side-lying, knees bent 90 degrees; open the top arm to the other side, eyes follow the hand, exhale"),
+}
+MOB_SWITCH_S = 5
+MOB_NEXT_S = 10
+
+
+def mobility_workout(m: int) -> dict:
+    if not isinstance(m, int) or isinstance(m, bool) or m not in MOB:
+        raise ValueError("m must be a whole number 1-5 (M1-M5)")
+    name, when, items = MOB[m]
+    steps = []
+    for i, (ex, total, uni, dose) in enumerate(items):
+        eq, cue = MOB_CUE[ex]
+        flow = m == 5 and i < MOB_FLOW
+        label_ex = ("Flow · " if flow and i == 0 else "") + ex
+        text = " · ".join(x for x in ((eq + ": " if eq else "") + cue, dose) if x)
+        steps.append(_step("rest", f"Next: {ex}", 5 if flow and i else MOB_NEXT_S, cue=text))
+        sides = ("right", "left") if uni else (None,)
+        for si, side in enumerate(sides):
+            if si:
+                steps.append(_step("rest", f"Switch side · {ex}", MOB_SWITCH_S))
+            steps.append(_step("work", ex + (f" · {side.upper()}" if side else ""), total / len(sides), cue=text,
+                               set=f"{i + 1}/{len(items)}"))
+    return {"kind": "mobility", "name": name, "m": m, "note": when, "steps": steps,
+            "duration_s": sum(s["dur"] or 0 for s in steps)}
+
+
 def build(kind: str, **kw) -> dict:
     if kind == "me":
         return me_workout(kw.get("wo"), kw.get("sets"))
@@ -194,16 +276,18 @@ def build(kind: str, **kw) -> dict:
         return core15_workout(kw.get("rounds") or 3, bool(kw.get("hard")))
     if kind == "strength":
         return strength_workout(kw.get("rounds") or 4, 8 if kw.get("vest") is None else kw.get("vest"))
-    raise ValueError("kind must be me, core15 or strength")
+    if kind == "mobility":
+        return mobility_workout(kw.get("m"))
+    raise ValueError("kind must be me, core15, strength or mobility")
 
 
 # ---- calendar marker --------------------------------------------------------------------
-MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15|strength)\b(.*)$", re.I | re.M)
+MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15|strength|mobility)\b(.*)$", re.I | re.M)
 
 
 def marker(kind: str, **kw) -> str:
     parts = [kind]
-    for k in ("wo", "sets", "rounds", "vest"):
+    for k in ("wo", "sets", "rounds", "vest", "m"):
         if kw.get(k) is not None:
             parts.append(f"{k}={kw[k]}")
     if kw.get("hard"):
@@ -224,6 +308,8 @@ def parse_marker(desc: str | None) -> tuple[str, dict] | None:
 
 
 def title(kind: str, **kw) -> str:
+    if kind == "mobility":
+        return MOB[kw["m"]][0]
     return f"ME WO {kw['wo']}" if kind == "me" else "Core 15" if kind == "core15" else "Strength Stage 3 (home)"
 
 
@@ -240,6 +326,12 @@ def overview(w: dict) -> str:
         lines += ["- " + n for n in names]
         if w["note"]:
             lines.append(w["note"])
+    elif w["kind"] == "mobility":
+        lines = [f"{w['name']} (~{round(w['duration_s'] / 60)} min): {w['note']}"]
+        for i, (n, tot, uni, dose) in enumerate(MOB[w["m"]][2]):
+            per = tot / 2 if uni else tot
+            d = f"{per:g} s" if per < 60 or per % 60 else f"{per / 60:g} min"
+            lines.append(f"- {'Flow: ' if w['m'] == 5 and i == 0 else ''}{n} {d}{' per side' if uni else ''}")
     elif w["kind"] == "strength":
         v = w["vest"]
         lines = [f"Strength Stage 3 at home: {w['rounds']} rounds, weight vest {v} kg" if v else f"Strength Stage 3 at home: {w['rounds']} rounds, no vest",
@@ -258,7 +350,7 @@ def progress(cl, today: str) -> dict:
     """Last done and already planned ME WO / Core sessions, found by the marker in activities and calendar."""
     t = datetime.strptime(today, "%Y-%m-%d").date()
     out = {"me": {"last_done": None, "planned": []}, "core15": {"last_done": None, "planned": []},
-           "strength": {"last_done": None, "planned": []}}
+           "strength": {"last_done": None, "planned": []}, "mobility": {"last_done": None, "planned": []}}
     acts = cl.list_activities((t - timedelta(days=200)).isoformat(), today, fields="id,name,description,start_date_local")
     for a in sorted(acts, key=lambda x: str(x.get("start_date_local"))):
         mk = parse_marker(a.get("description"))

@@ -194,3 +194,9 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
 
 ### Skipping ahead in a workout
 Pause, then tap the chart to jump to that point, or use **+1 min / +5 min / Next block**. Only forward; the skipped stretch counts no distance or ascent. Press Resume: the belt gets the speed and incline of the block you landed in.
+
+### Mobility M1-M5
+The mobility library of the training-principles doc runs on `/mat` as kind **Mobility** (M1 Hips, M2 Calves/ankles/feet, M3 Hamstrings/glutes/back,
+M4 Quads and downhill recovery, M5 Full-body reset). One-sided exercises run right, then left (5 s to switch); every exercise gets a 10 s
+"Next up" with equipment and cue (5 s inside the M5 flow). Calendar marker: `KiekeRun: mobility m=3`; the MCP tool `save_mat_workout`
+takes `kind: "mobility"` and `m: 1-5`. Sessions take 18-21 min including the changes.

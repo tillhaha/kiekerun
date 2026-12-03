@@ -317,9 +317,9 @@ def mat_page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
 # ---------------------------------------------------------------- mat workouts (ME, Core 15)
 @app.get("/api/mat/workout", dependencies=[Depends(require_login)])
 def mat_workout(kind: str, wo: int | None = None, sets: int | None = None, rounds: int | None = None,
-                hard: int = 0, vest: int | None = None):
+                hard: int = 0, vest: int | None = None, m: int | None = None):
     try:
-        return matmod.build(kind, wo=wo, sets=sets, rounds=rounds, hard=bool(hard), vest=vest)
+        return matmod.build(kind, wo=wo, sets=sets, rounds=rounds, hard=bool(hard), vest=vest, m=m)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -336,6 +336,7 @@ class MatUploadIn(BaseModel):
     rounds: int | None = None
     hard: bool = False
     vest: int | None = None
+    m: int | None = None
     started_at: str
     duration_s: int
     feedback: dict | None = None
@@ -346,7 +347,7 @@ class MatUploadIn(BaseModel):
 def mat_upload(body: MatUploadIn):
     """Finished mat session -> a file-less WeightTraining activity (pairs with the planned entry)."""
     try:
-        w = matmod.build(body.kind, wo=body.wo, sets=body.sets, rounds=body.rounds, hard=body.hard, vest=body.vest)
+        w = matmod.build(body.kind, wo=body.wo, sets=body.sets, rounds=body.rounds, hard=body.hard, vest=body.vest, m=body.m)
         start = datetime.fromisoformat(body.started_at.replace("Z", "+00:00"))
         fb = parse_feedback(body.feedback)
     except (ValueError, TypeError) as exc:
@@ -354,7 +355,7 @@ def mat_upload(body: MatUploadIn):
     if not 60 <= body.duration_s <= 4 * 3600:
         raise HTTPException(422, "duration_s must be 60 s - 4 h")
     local = start.astimezone(ZoneInfo(os.environ.get("TZ_NAME", "Europe/Berlin")))
-    kw = {k: v for k, v in (("wo", body.wo), ("sets", body.sets), ("rounds", body.rounds), ("vest", body.vest)) if v is not None}
+    kw = {k: v for k, v in (("wo", body.wo), ("sets", body.sets), ("rounds", body.rounds), ("vest", body.vest), ("m", body.m)) if v is not None}
     if body.hard:
         kw["hard"] = True
     desc = matmod.marker(body.kind, **kw) + "\n" + matmod.overview(w)
