@@ -337,7 +337,7 @@ def planned(date: str | None = None):
         item = {"event_id": e.get("id"), "name": e.get("name"), "date": (e.get("start_date_local") or "")[:10],
                 "workout": None, "warnings": []}
         desc = e.get("description") or ""
-        mk = matmod.parse_marker(desc)
+        mk = matmod.parse_marker(desc) or matmod.parse_loose_mobility(e.get("name"), desc)
         if mk:
             try:
                 item["where"], item["mat"] = "mat", matmod.build(mk[0], **mk[1])
@@ -436,9 +436,21 @@ def mat_upload(body: MatUploadIn):
     ev = {"start_date_local": local.strftime("%Y-%m-%dT%H:%M:%S"), "type": "WeightTraining", "name": w["name"],
           "description": desc, "moving_time": body.duration_s, "elapsed_time": body.duration_s,
           "external_id": "kiekerun-mat-" + run_id(start)}
-    if body.paired_event_id:
-        ev["paired_event_id"] = body.paired_event_id
     cl = client()
+    pid = body.paired_event_id
+    if not pid:  # page did not pass one: pair with an open planned entry of the same day and kind
+        try:
+            day = local.strftime("%Y-%m-%d")
+            for e in cl.list_events(day, day):
+                d = e.get("description") or ""
+                mk = matmod.parse_marker(d) or matmod.parse_loose_mobility(e.get("name"), d)
+                if mk and mk[0] == body.kind:
+                    pid = e.get("id")
+                    break
+        except Exception:
+            pid = None
+    if pid:
+        ev["paired_event_id"] = pid
     res = _intervals_call(cl.create_manual_activity, ev)
     aid = res.get("id") if isinstance(res, dict) else None
     fields = {k: v for k, v in (("icu_rpe", fb.rpe), ("feel", fb.feel)) if v}

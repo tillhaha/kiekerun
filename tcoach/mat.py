@@ -307,6 +307,16 @@ def parse_marker(desc: str | None) -> tuple[str, dict] | None:
     return m.group(1).lower(), kw
 
 
+def parse_loose_mobility(name: str | None, desc: str | None) -> tuple[str, dict] | None:
+    """Hand-written calendar entry ("Mobility 20 min", "MOBILITY: Routine M1 Hüften + M2 Waden") without
+    a KiekeRun marker: mobility with the first M1-M5 named in the text (M1 if none)."""
+    txt = f"{name or ''}\n{desc or ''}"
+    if not (re.search(r"mobility", name or "", re.I) or re.match(r"\s*mobility\b", desc or "", re.I)):
+        return None
+    mm = re.search(r"\bM([1-5])\b", txt)
+    return "mobility", {"m": int(mm.group(1)) if mm else 1}
+
+
 def title(kind: str, **kw) -> str:
     if kind == "mobility":
         return MOB[kw["m"]][0]

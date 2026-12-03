@@ -204,3 +204,11 @@ def test_mobility_m1_to_m5():
     for bad in (0, 6, None, True, "3"):
         with pytest.raises(ValueError):
             mat.build("mobility", m=bad)
+
+
+def test_loose_mobility_entry():
+    from tcoach import mat
+    assert mat.parse_loose_mobility("Mobility 20 min", "MOBILITY: Routine M1 Hüften + M2 Waden") == ("mobility", {"m": 1})
+    assert mat.parse_loose_mobility("Mobility", "M3 only")[1] == {"m": 3}
+    assert mat.parse_loose_mobility("Z1 Easy", "TARGET:\n- Danach Mobility 20 min") is None
+    assert mat.parse_loose_mobility("Z1 Easy", "easy") is None
