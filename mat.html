@@ -29,6 +29,7 @@ button.sel{background:var(--ink);color:var(--hl)}button.ghost{background:transpa
 button:disabled{opacity:.4}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row.fill>*{flex:1 1 0;min-width:0}.row.fill>button{padding:0 8px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:48px;padding:0 8px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kinds button{min-width:0;height:auto;min-height:54px;padding:8px 6px;white-space:normal;line-height:1.1;overflow-wrap:anywhere}@media(min-width:760px){.kinds{grid-template-columns:repeat(4,1fr)}}
 .mut{color:var(--muted)}.small{font-size:14px}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;text-transform:none;letter-spacing:0;font:700 19px var(--fd)}
 .item span{font:500 14px var(--ft);color:var(--muted)}
@@ -57,7 +58,7 @@ body.rest .time{color:var(--ok)}
  <div id="pick" class="wrap" style="gap:12px">
   <div class="card"><h2>Planned today</h2><div id="today" class="wrap" style="gap:8px"><span class="mut">Loading from intervals.icu…</span></div></div>
   <div class="card"><h2>Choose a workout</h2>
-   <div class="seg" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button></div>
+   <div class="kinds" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button></div>
    <div id="optme" class="grid">
     <label>WO (1–14)<select id="wo"></select></label>
     <label>Sets<select id="sets"></select></label>
