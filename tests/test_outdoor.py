@@ -120,3 +120,39 @@ def test_api_planned_outdoor_without_recent_runs_warns(make_act):
     c, _ = make_act(r)
     it = c.get("/api/planned?date=2026-10-20", headers=AUTH).json()["items"][0]
     assert it["workout"] is None and any("recent runs" in w for w in it["warnings"])
+
+
+def test_z1_uses_fixed_treadmill_speed_and_others_the_model(monkeypatch):
+    m = {"a": -5.0, "b": 0.1, "n": 1000, "hr_range": [100, 160]}
+    steps, _ = o.parse_outdoor("- Easy 45m Z1 HR\n- Steady 20m Z2 HR", ZONES, 163)
+    w = o.to_treadmill("Easy", steps, m)
+    assert w.steps[0].speed_kmh == 10.0 and w.steps[0].incline_pct == 1.0
+    assert w.steps[1].speed_kmh != 10.0
+    monkeypatch.setenv("KIEKERUN_Z1_KMH", "0")          # 0 = derive Z1 from the model, upper part of the zone
+    lo, hi = o.zone_band(1, ZONES)
+    w = o.to_treadmill("Easy", steps, m)
+    assert w.steps[0].speed_kmh == o.speed_for_hr(m, lo + 0.75 * (hi - lo))
+    monkeypatch.setenv("KIEKERUN_Z1_KMH", "10.5")
+    assert o.to_treadmill("Easy", steps, m).steps[0].speed_kmh == 10.5
+
+
+def test_walking_samples_and_steep_treadmill_sessions_are_not_used():
+    st = synth_streams()
+    st[2]["data"] = [5.0 / 3.6] * len(st[2]["data"])   # 5 km/h = walking/hiking
+    assert o.samples_from_streams(st) == []
+
+
+def test_build_model_skips_steep_virtual_runs():
+    seen = []
+
+    class C:
+        def list_activities(self, oldest, newest):
+            return [{"id": "v1", "type": "VirtualRun", "distance": 4800, "total_elevation_gain": 625, "start_date_local": "2026-12-01"},
+                    {"id": "r1", "type": "Run", "distance": 9000, "total_elevation_gain": 115, "start_date_local": "2026-12-02"},
+                    {"id": "v2", "type": "VirtualRun", "distance": 10000, "total_elevation_gain": 100, "start_date_local": "2026-12-03"}]
+
+        def get_streams(self, aid, types):
+            seen.append(aid)
+            return []
+    o.build_model(C(), "2026-12-04")
+    assert sorted(seen) == ["r1", "v2"]
