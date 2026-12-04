@@ -12,6 +12,7 @@ middle of the target band. Without enough recent data the caller gets None and m
 """
 from __future__ import annotations
 
+import os
 import re
 import statistics
 from datetime import date, timedelta
@@ -22,6 +23,17 @@ DEFAULT_INCLINE = 1.0     # % on the treadmill to roughly match outdoor effort a
 MIN_SAMPLES = 300         # seconds of usable data
 MIN_HR_SPREAD = 8         # bpm between 10th and 90th percentile, otherwise the slope is meaningless
 RUN_TYPES = {"Run", "TrailRun", "VirtualRun"}
+MIN_RUN_KMH = 7.0         # slower samples are walking/hiking and would drag the HR->speed line down
+MAX_TREADMILL_VERT = 15   # m gain per km: steeper treadmill sessions (no grade stream) are not used for the flat model
+Z1_KMH_DEFAULT = 10.0     # Tito's flat Z1 treadmill speed (decided 04.12.2026); KIEKERUN_Z1_KMH overrides, 0 = use the model
+
+
+def z1_kmh() -> float | None:
+    try:
+        v = float(os.environ.get("KIEKERUN_Z1_KMH", Z1_KMH_DEFAULT))
+    except ValueError:
+        v = Z1_KMH_DEFAULT
+    return v if v > 0 else None
 
 DUR = r"(?P<dur>(?:\d+h)?(?:\d+m)?(?:\d+s)?)"
 STEP_RE = re.compile(
@@ -118,7 +130,7 @@ def samples_from_streams(streams, warmup_s: int = 300, max_grade: float = 1.5, w
     pts = []
     for i in range(warmup_s, n):
         gr = g[i] if i < len(g) and isinstance(g[i], (int, float)) else 0.0
-        if ok[i] and abs(gr) <= max_grade and vs[i] >= 4.0 and hrs[i] > 0:
+        if ok[i] and abs(gr) <= max_grade and vs[i] >= MIN_RUN_KMH and hrs[i] > 0:
             pts.append((hrs[i], vs[i]))
     return pts
 
@@ -144,7 +156,11 @@ def build_model(client, today: str, days: int = 42, max_activities: int = 10):
     """Fit the HR->speed line from the most recent runs; None if not enough usable data."""
     oldest = (date.fromisoformat(today) - timedelta(days=days)).isoformat()
     acts = client.list_activities(oldest, today)
-    runs = [a for a in acts if a.get("type") in RUN_TYPES and (a.get("distance") or 0) >= 3000]
+    def flat(a):
+        km = (a.get("distance") or 0) / 1000
+        gain = a.get("total_elevation_gain") or a.get("elevation_gain") or 0
+        return a.get("type") != "VirtualRun" or not km or gain / km <= MAX_TREADMILL_VERT
+    runs = [a for a in acts if a.get("type") in RUN_TYPES and (a.get("distance") or 0) >= 3000 and flat(a)]
     runs.sort(key=lambda a: a.get("start_date_local") or "", reverse=True)
     pts: list[tuple[float, float]] = []
     used = 0
@@ -170,9 +186,16 @@ def speed_for_hr(model: dict, hr: float) -> float:
 
 
 def to_treadmill(name: str, steps: list[dict], model: dict, incline: float = DEFAULT_INCLINE) -> Workout:
+    fixed_z1 = z1_kmh()
+
     def blk(s):
-        mid = (s["lo"] + s["hi"]) / 2
-        return Block(label=s["label"], duration_s=s["duration_s"], speed_kmh=speed_for_hr(model, mid), incline_pct=incline)
+        if s.get("zone") == 1 and fixed_z1:
+            v = fixed_z1
+        else:
+            # Z1 aims at the upper part of the zone (the lower part is recovery), other zones at the middle
+            frac = 0.75 if s.get("zone") == 1 else 0.5
+            v = speed_for_hr(model, s["lo"] + frac * (s["hi"] - s["lo"]))
+        return Block(label=s["label"], duration_s=s["duration_s"], speed_kmh=v, incline_pct=incline)
 
     out = []
     for s in steps:
