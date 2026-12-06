@@ -248,3 +248,13 @@ def test_planned_marks_done_routines_and_dedupes_explicit_entry(make3):
     items = c.get("/api/planned?date=2026-12-06", headers=AUTH).json()["items"]
     got = {(i["event_id"], i["mat"]["m"], i["done"]) for i in items}
     assert got == {(1, 3, True), (2, 4, False)}
+
+
+def test_every_mobility_exercise_has_a_graphic():
+    from pathlib import Path
+    from tcoach import mat
+    img = Path(__file__).resolve().parent.parent / "img"
+    for m in range(1, 6):
+        for s in mat.mobility_workout(m)["steps"]:
+            if s["t"] == "work":
+                assert (img / (s["img"] + ".svg")).exists(), s["img"]
