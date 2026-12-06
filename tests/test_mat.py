@@ -220,3 +220,13 @@ def test_mat_upload_without_rpe_feel(make3):
             "feedback": {"note": "ok"}}
     r = c.post("/api/mat/upload", json=body, headers=AUTH).json()
     assert r["ok"] and r["updated"] == [] and not http.puts
+
+
+def test_mobility_equipment():
+    from tcoach import mat
+    for m in range(1, 6):
+        eq = mat.mobility_workout(m)["equipment"]
+        assert eq[0] == "Yoga mat" and len(eq) == len(set(eq))
+    assert "Foam roller" in mat.mobility_workout(2)["equipment"]
+    assert "Band" in mat.mobility_workout(1)["equipment"]
+    assert "Equipment: Yoga mat" in mat.overview(mat.mobility_workout(1))

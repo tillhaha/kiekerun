@@ -75,6 +75,7 @@ body.rest .time{color:var(--ok)}
     <label>Mobility session<select id="mob"><option value="1">M1 Hips</option><option value="2">M2 Calves, ankles and feet</option><option value="3">M3 Hamstrings, glutes and back</option><option value="4">M4 Quads and downhill recovery</option><option value="5">M5 Full-body reset</option></select></label>
    </div>
    <div id="info" class="mut small" style="margin-top:10px"></div>
+   <div id="equip" class="hide" style="margin-top:10px"><h2>Equipment</h2><div id="eqlist"></div></div>
   </div>
   <div class="card"><h2>Sound</h2><div class="row fill" style="align-items:flex-end"><label>Tones<select id="snd"><option value="beep">Beep</option><option value="chime">Chime</option><option value="wood">Wood block</option><option value="arcade">Arcade</option><option value="voice">Voice countdown</option><option value="off">Off</option></select></label><button id="sndtest">Test</button></div>
 </div>
@@ -140,14 +141,15 @@ for(let i=4;i<=8;i++)$("sets").add(new Option(i+" sets",i));
 const kindBtn=(k,pv=true)=>{KIND=k;$("kme").className=k==="me"?"sel":"";$("kcore").className=k==="core15"?"sel":"";$("kstr").className=k==="strength"?"sel":"";$("kmob").className=k==="mobility"?"sel":"";$("optme").classList.toggle("hide",k!=="me");$("optcore").classList.toggle("hide",k!=="core15");$("optstr").classList.toggle("hide",k!=="strength");$("optmob").classList.toggle("hide",k!=="mobility");PAIRED=null;if(pv)preview()};
 $("kme").onclick=()=>kindBtn("me");$("kcore").onclick=()=>kindBtn("core15");$("kstr").onclick=()=>kindBtn("strength");$("kmob").onclick=()=>kindBtn("mobility");
 function qs(){return KIND==="mobility"?`kind=mobility&m=${$("mob").value}`:KIND==="me"?`kind=me&wo=${$("wo").value}&sets=${$("sets").value}`:KIND==="strength"?`kind=strength&rounds=${$("srounds").value}&vest=${$("vest").value}`:`kind=core15&rounds=${$("rounds").value}&hard=${$("hard").value}`}
-async function preview(){try{WK=await API("/api/mat/workout?"+qs());$("go").disabled=false;
+function showEquip(w){const l=w&&w.kind==="mobility"&&w.equipment;$("equip").classList.toggle("hide",!l);if(l)$("eqlist").textContent=w.equipment.join(" · ")}
+async function preview(){try{WK=await API("/api/mat/workout?"+qs());$("go").disabled=false;showEquip(WK);
   $("info").textContent=(KIND==="me"?WK.load+" · pauses "+"from the progression · ":"")+"≈ "+Math.round(WK.duration_s/60)+" min"+(WK.note?" · "+WK.note:"")}
- catch(e){WK=null;$("go").disabled=true;$("info").textContent=e.message}}
+ catch(e){WK=null;$("go").disabled=true;showEquip(null);$("info").textContent=e.message}}
 ["wo","sets","rounds","hard","srounds","vest","mob"].forEach(k=>$(k).onchange=()=>{PAIRED=null;if(k==="wo")$("sets").value=DEFSETS[$("wo").value]||$("sets").value;preview()});
 const DEFSETS={1:4,2:4,3:6,4:5,5:6,6:6,7:6,8:8,9:6,10:8,11:8,12:8,13:8,14:8};
 function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,false);PAIRED=it.event_id||null;
  if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else if(m.kind==="mobility"){$("mob").value=m.m}else if(m.kind==="strength"){$("srounds").value=m.rounds;if(![...$("vest").options].some(o=>+o.value===m.vest))$("vest").add(new Option(m.vest,m.vest));$("vest").value=m.vest}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
- WK=m;$("go").disabled=false;$("info").textContent="Planned: "+m.name+" · ≈ "+Math.round(m.duration_s/60)+" min"}
+ WK=m;showEquip(m);$("go").disabled=false;$("info").textContent="Planned: "+m.name+" · ≈ "+Math.round(m.duration_s/60)+" min"}
 (async()=>{
  try{PROG=await API("/api/mat/progress");if(PROG.me.next_wo){$("wo").value=PROG.me.next_wo;$("sets").value=DEFSETS[PROG.me.next_wo]}}catch(e){}
  await preview();

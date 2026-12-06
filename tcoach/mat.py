@@ -248,6 +248,25 @@ MOB_SWITCH_S = 5
 MOB_NEXT_S = 10
 
 
+def mobility_equipment(items) -> list[str]:
+    """What to lay out before a mobility session: mat always, then the tools of its exercises."""
+    out = ["Yoga mat"]
+    alts = []
+    for ex, *_ in items:
+        eq = MOB_CUE[ex][0]
+        if ex.startswith("Couch stretch") and "Wall" not in out:
+            out.append("Wall")
+        for part in ([] if not eq else ["Ball + box (hamstring floss)"] if eq == "Ball and box" else [eq]):
+            if " or " in part:
+                alts.append(part)
+            elif part not in out:
+                out.append(part)
+    for a in alts:  # "Lacrosse ball or roller": only needed if neither is already on the list
+        if "Lacrosse ball" not in out and "Foam roller" not in out:
+            out.append("Lacrosse ball or foam roller")
+    return out
+
+
 def mobility_workout(m: int) -> dict:
     if not isinstance(m, int) or isinstance(m, bool) or m not in MOB:
         raise ValueError("m must be a whole number 1-5 (M1-M5)")
@@ -265,7 +284,7 @@ def mobility_workout(m: int) -> dict:
                 steps.append(_step("rest", f"Switch side · {ex}", MOB_SWITCH_S))
             steps.append(_step("work", ex + (f" · {side.upper()}" if side else ""), total / len(sides), cue=text,
                                set=f"{i + 1}/{len(items)}"))
-    return {"kind": "mobility", "name": name, "m": m, "note": when, "steps": steps,
+    return {"kind": "mobility", "name": name, "m": m, "note": when, "equipment": mobility_equipment(items), "steps": steps,
             "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 
@@ -337,7 +356,7 @@ def overview(w: dict) -> str:
         if w["note"]:
             lines.append(w["note"])
     elif w["kind"] == "mobility":
-        lines = [f"{w['name']} (~{round(w['duration_s'] / 60)} min): {w['note']}"]
+        lines = [f"{w['name']} (~{round(w['duration_s'] / 60)} min): {w['note']}", "Equipment: " + ", ".join(w["equipment"])]
         for i, (n, tot, uni, dose) in enumerate(MOB[w["m"]][2]):
             per = tot / 2 if uni else tot
             d = f"{per:g} s" if per < 60 or per % 60 else f"{per / 60:g} min"
