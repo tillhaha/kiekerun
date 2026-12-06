@@ -337,13 +337,20 @@ def planned(date: str | None = None):
         item = {"event_id": e.get("id"), "name": e.get("name"), "date": (e.get("start_date_local") or "")[:10],
                 "workout": None, "warnings": []}
         desc = e.get("description") or ""
-        mk = matmod.parse_marker(desc) or matmod.parse_loose_mobility(e.get("name"), desc)
-        if mk:
-            try:
-                item["where"], item["mat"] = "mat", matmod.build(mk[0], **mk[1])
-            except ValueError as exc:
-                item["warnings"].append(str(exc))
-            out.append(item)
+        mk = matmod.parse_marker(desc)
+        loose = None if mk else matmod.parse_loose_mobility(e.get("name"), desc)
+        if mk or loose:
+            # a hand-written entry naming several routines (M1 + M2) becomes one mat item per routine
+            variants = [mk] if mk else [("mobility", {"m": m}) for m in matmod.loose_mobility_ms(e.get("name"), desc)]
+            for vi, (kind, kw) in enumerate(variants):
+                it = dict(item, warnings=[])
+                if vi:
+                    it["event_id"] = None  # only the first routine pairs with the calendar entry
+                try:
+                    it["where"], it["mat"] = "mat", matmod.build(kind, **kw)
+                except ValueError as exc:
+                    it["warnings"].append(str(exc))
+                out.append(it)
             continue
         if "incline" not in desc and is_outdoor_text(desc):
             _outdoor_item(item, e, desc, day)
@@ -442,6 +449,8 @@ def mat_upload(body: MatUploadIn):
         try:
             day = local.strftime("%Y-%m-%d")
             for e in cl.list_events(day, day):
+                if e.get("paired_activity_id") or e.get("activity_id"):
+                    continue  # already done
                 d = e.get("description") or ""
                 mk = matmod.parse_marker(d) or matmod.parse_loose_mobility(e.get("name"), d)
                 if mk and mk[0] == body.kind:

@@ -155,7 +155,7 @@ function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,
  await preview();
  try{const d=await API("/api/planned"),m=d.items.filter(i=>i.mat),box=$("today");box.innerHTML="";
   if(!m.length)box.innerHTML='<span class="mut">No mat workout planned for today. Pick one below'+(PROG&&PROG.me.next_wo?" (next ME: WO "+PROG.me.next_wo+").":".")+'</span>';
-  m.forEach(it=>{const b=document.createElement("button");b.className="item";b.innerHTML="<b></b><span>≈ "+Math.round(it.mat.duration_s/60)+" min</span>";b.firstChild.textContent=it.name;b.onclick=()=>{pickPlanned(it);[...box.children].forEach(x=>x.classList&&x.classList.remove("sel"));b.classList.add("sel")};box.appendChild(b)});
+  m.forEach(it=>{const b=document.createElement("button");b.className="item";b.innerHTML="<b></b><span>≈ "+Math.round(it.mat.duration_s/60)+" min</span>";b.firstChild.textContent=it.mat.name;if(it.name&&it.name!==it.mat.name){const sm=document.createElement("small");sm.className="mut";sm.style.cssText="display:block;font:500 13px var(--ft)";sm.textContent=it.name;b.appendChild(sm)}b.onclick=()=>{pickPlanned(it);[...box.children].forEach(x=>x.classList&&x.classList.remove("sel"));b.classList.add("sel")};box.appendChild(b)});
   if(m.length===1){pickPlanned(m[0]);box.firstChild.classList.add("sel")}
  }catch(e){$("today").innerHTML='<span class="mut">intervals.icu: '+e.message+'</span>'}
 })();

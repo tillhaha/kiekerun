@@ -336,6 +336,15 @@ def parse_loose_mobility(name: str | None, desc: str | None) -> tuple[str, dict]
     return "mobility", {"m": int(mm.group(1)) if mm else 1}
 
 
+def loose_mobility_ms(name: str | None, desc: str | None) -> list[int]:
+    """All routines named in a hand-written mobility entry ("M1 Hüften + M2 Waden" -> [1, 2]); [1] if none."""
+    ms: list[int] = []
+    for x in re.findall(r"\bM([1-5])\b", f"{name or ''}\n{desc or ''}"):
+        if int(x) not in ms:
+            ms.append(int(x))
+    return ms or [1]
+
+
 def title(kind: str, **kw) -> str:
     if kind == "mobility":
         return MOB[kw["m"]][0]

@@ -230,3 +230,9 @@ def test_mobility_equipment():
     assert "Foam roller" in mat.mobility_workout(2)["equipment"]
     assert "Band" in mat.mobility_workout(1)["equipment"]
     assert "Equipment: Yoga mat" in mat.overview(mat.mobility_workout(1))
+
+
+def test_loose_mobility_lists_all_routines():
+    from tcoach import mat
+    assert mat.loose_mobility_ms("Mobility 20 min", "MOBILITY: Routine M1 Hüften + M2 Waden") == [1, 2]
+    assert mat.loose_mobility_ms("Mobility", "") == [1]
