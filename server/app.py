@@ -333,7 +333,22 @@ def planned(date: str | None = None):
     except ValueError:
         raise HTTPException(422, "date must be YYYY-MM-DD")
     out = []
-    for e in _intervals_call(client().list_events, day, day):
+    events = _intervals_call(client().list_events, day, day)
+    done = None  # (kind, m) of mat sessions already uploaded that day; fetched on the first mat entry
+
+    def done_keys():
+        keys = set()
+        try:
+            for a in client().list_activities(day, day):
+                amk = matmod.parse_marker(a.get("description"))
+                if amk:
+                    keys.add((amk[0], amk[1].get("m") if amk[0] == "mobility" else amk[1].get("wo") if amk[0] == "me" else None))
+        except Exception:
+            pass
+        return keys
+    explicit_m = {mk2[1].get("m") for mk2 in (matmod.parse_marker(e.get("description")) for e in events)
+                  if mk2 and mk2[0] == "mobility"}
+    for e in events:
         item = {"event_id": e.get("id"), "name": e.get("name"), "date": (e.get("start_date_local") or "")[:10],
                 "workout": None, "warnings": []}
         desc = e.get("description") or ""
@@ -341,11 +356,16 @@ def planned(date: str | None = None):
         loose = None if mk else matmod.parse_loose_mobility(e.get("name"), desc)
         if mk or loose:
             # a hand-written entry naming several routines (M1 + M2) becomes one mat item per routine
-            variants = [mk] if mk else [("mobility", {"m": m}) for m in matmod.loose_mobility_ms(e.get("name"), desc)]
+            variants = [mk] if mk else [("mobility", {"m": m}) for m in matmod.loose_mobility_ms(e.get("name"), desc)
+                                        if m not in explicit_m]  # a routine with its own entry is listed there
             for vi, (kind, kw) in enumerate(variants):
                 it = dict(item, warnings=[])
                 if vi:
                     it["event_id"] = None  # only the first routine pairs with the calendar entry
+                key = (kind, kw.get("m") if kind == "mobility" else kw.get("wo") if kind == "me" else None)
+                if done is None:
+                    done = done_keys()
+                it["done"] = key in done
                 try:
                     it["where"], it["mat"] = "mat", matmod.build(kind, **kw)
                 except ValueError as exc:

@@ -236,3 +236,15 @@ def test_loose_mobility_lists_all_routines():
     from tcoach import mat
     assert mat.loose_mobility_ms("Mobility 20 min", "MOBILITY: Routine M1 Hüften + M2 Waden") == [1, 2]
     assert mat.loose_mobility_ms("Mobility", "") == [1]
+
+
+def test_planned_marks_done_routines_and_dedupes_explicit_entry(make3):
+    loose = {"id": 1, "name": "Mobility 20 min", "start_date_local": "2026-12-06T00:00:00",
+             "description": "MOBILITY: Routine M3 Hamstrings + M4 Quads"}
+    explicit = {"id": 2, "name": "M4 Quads and downhill recovery", "start_date_local": "2026-12-06T00:00:00",
+                "description": "KiekeRun: mobility m=4\nM4 ..."}
+    act = {"id": "i1", "description": "KiekeRun: mobility m=3\nM3 ..."}
+    c, _ = make3({("GET", "/events"): FakeResp(200, [loose, explicit]), ("GET", "/activities"): FakeResp(200, [act])})
+    items = c.get("/api/planned?date=2026-12-06", headers=AUTH).json()["items"]
+    got = {(i["event_id"], i["mat"]["m"], i["done"]) for i in items}
+    assert got == {(1, 3, True), (2, 4, False)}
