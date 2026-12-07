@@ -126,7 +126,11 @@ async function API(path,opt){let r;try{opt=Object.assign({},opt,{headers:Object.
  if(!r.ok)throw Error((j&&j.detail)||"HTTP "+r.status);return j}
 const fmt=s=>{s=Math.max(0,Math.ceil(s-1e-6));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 let AC=null;
-function tone(f,d,v,type,delay){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+// iOS/Safari only lets an AudioContext start (or resume) inside a tap: create it in the Start tap, not at the first timer tick
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();
+ const o=AC.createOscillator(),g=AC.createGain();g.gain.value=.0001;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.05)}catch(e){}}
+["touchend","click"].forEach(ev=>document.addEventListener(ev,()=>{if(!AC||AC.state!=="running")unlockAudio()},{passive:true}));
+function tone(f,d,v,type,delay){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 // kinds: rep (every repetition), count (last 3 s of a rest, n = 3/2/1), go (a set starts / rest ends), end (session done)
@@ -204,7 +208,7 @@ $("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.
 $("quit").onclick=()=>{const q=$("quit");if(!q.dataset.arm){q.dataset.arm="1";q.textContent="Really quit?";setTimeout(()=>{q.dataset.arm="";q.textContent="Quit"},3000);return}
  q.dataset.arm="";q.textContent="Quit";stop();$("run").classList.add("hide");$("pick").classList.remove("hide")};
 function stop(){clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
-function begin(){if(!WK)return;steps=WK.steps;if(!steps.length)return;
+function begin(){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";paused=false;pausedMs=0;startedAt=new Date();lock(true);
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick()},100);show(0)}
