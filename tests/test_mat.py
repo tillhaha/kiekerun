@@ -258,3 +258,10 @@ def test_every_mobility_exercise_has_a_graphic():
         for s in mat.mobility_workout(m)["steps"]:
             if s["t"] == "work":
                 assert (img / (s["img"] + ".svg")).exists(), s["img"]
+
+
+def test_strength_equipment_follows_vest():
+    from tcoach import mat
+    assert "Weight vest 8 kg" in mat.strength_workout(4, 8)["equipment"]
+    eq = mat.strength_workout(3, 0)["equipment"]
+    assert eq[0] == "Yoga mat" and not any("vest" in e.lower() for e in eq)

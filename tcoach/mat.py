@@ -183,7 +183,11 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
                 steps.append(_step("work", name + (f" · {side.upper()}" if side else ""), reps * t,
                                    cue=f"{_vest(vest_on, vest)} · {cue}", reps=reps, tempo=t, set=f"{s_}/{sets}",
                                    load=_vest(vest_on, vest)))
-    return {"kind": "strength", "name": "Strength Stage 3 (home)", "rounds": rounds, "vest": vest,
+    equipment = ["Yoga mat", "Box or sturdy step (step-up, step-down, feet-up push-ups)"]
+    if vest:
+        equipment.append(f"Weight vest {vest} kg")
+    equipment.append("Sofa to hook your feet under (Nordic curls)")
+    return {"kind": "strength", "name": "Strength Stage 3 (home)", "rounds": rounds, "vest": vest, "equipment": equipment,
             "note": f"Weight vest {vest} kg; last rep should feel like 2 more were possible" if vest else "No vest",
             "steps": steps, "duration_s": sum(s["dur"] or 0 for s in steps)}
 

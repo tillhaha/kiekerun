@@ -187,6 +187,7 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
   `KiekeRun: me wo=5 sets=6` or `KiekeRun: core15 rounds=3`. MCP tools: `save_mat_workout` (write) and `get_mat_progress`
   (read: last done and already planned WO, next ME WO). `GET /api/planned` returns such entries as `where: "mat"`, so the page
   offers "Planned today" and pairs the finished session with the planned entry.
+* **Start screen:** Strength and Mobility first show a "Get ready" screen with the equipment for that session and a **Start workout** button; ME and Core 15 start straight away.
 * **Done:** note only (RPE and Feel are for runs); the upload creates a file-less WeightTraining activity in intervals.icu
   (`POST /api/mat/upload`) with the marker, so the progression continues from what you actually did.
 * **Exercise graphics (optional):** put `<exercise-key>.png|jpg|webp|svg|gif` into `$KIEKERUN_IMG_DIR` (default `/data/img`),
