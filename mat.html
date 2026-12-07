@@ -176,6 +176,8 @@ async function lock(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLoc
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)lock(true)});
 function listRender(){$("list").innerHTML=steps.map((s,i)=>`<div id="l${i}" class="${i<cur?"done":i===cur?"cur":""}">${s.label}</div>`).join("");const e=$("l"+cur);if(e)e.scrollIntoView({block:"nearest"})}
 function stepDur(s){return s.dur==null?null:s.dur+(s.extra||0)}
+// "Next up": just the exercise, or "Rest" - never the time and never rest + exercise combined
+function nextName(n){if(n.t==="rest")return /^Vest/.test(n.label)?n.label.replace(/ ·.*/,""):"Rest";return n.label.replace(/^Warm-up · /,"")}
 function show(i){
  cur=i;const s=steps[i];if(!s){finish();return}
  $("ph").textContent=s.t==="work"?"Set "+(s.set||""):s.t==="rest"?"Rest":s.t==="warm"?"Warm-up":"";
@@ -184,7 +186,7 @@ function show(i){
  const im=$("img");im.classList.add("hide");
  if(s.img){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+s.img}
  $("cue").textContent="";$("cue").className="cue";played=new Set();
- const n=steps[i+1];$("nx").innerHTML=n?`<small>Next up</small>${n.label} · ${n.dur==null?"tap when done":fmt(n.dur)}`:"<small>Next up</small>End";
+ const n=steps[i+1];$("nx").innerHTML="<small>Next up</small>"+(n?nextName(n):"End");
  s.extra=s.extra||0;t0=performance.now();acc=0;
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
  if(s.t==="manual")$("tm").textContent="✓";
