@@ -141,13 +141,13 @@ document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&AC&&A
 function tone(f,d,v,type,delay){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-// kinds: rep (every repetition), count (last 3 s of a rest, n = 3/2/1), go (a set starts / rest ends), end (session done)
+// kinds: count (last 3 s of a rest, n = 3/2/1), go (a set starts / rest ends), end (session done)
 const SND={
- beep:{rep:()=>tone(660,.06,.08),count:()=>tone(520,.1,.14),go:()=>tone(880,.25,.18),done:()=>{tone(1100,.14,.2);tone(740,.3,.2,"sine",.16)},end:()=>{tone(880,.2,.18);tone(1100,.3,.18,"sine",.25)}},
- chime:{rep:()=>tone(988,.14,.06),count:()=>tone(784,.35,.16),go:()=>{tone(1047,.7,.18);tone(1319,.7,.12,"sine",.08)},done:()=>{tone(1319,.35,.18);tone(1047,.6,.16,"sine",.2)},end:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.6,.16,"sine",i*.16))},
- wood:{rep:()=>tone(1500,.03,.1,"triangle"),count:()=>tone(900,.05,.25,"triangle"),go:()=>{tone(1200,.06,.3,"triangle");tone(1200,.06,.3,"triangle",.12)},done:()=>{tone(1400,.07,.3,"triangle");tone(900,.12,.3,"triangle",.1)},end:()=>[0,.12,.24].forEach(d=>tone(1000,.08,.3,"triangle",d))},
- arcade:{rep:()=>tone(990,.04,.05,"square"),count:()=>tone(440,.1,.07,"square"),go:()=>{tone(660,.08,.08,"square");tone(990,.18,.08,"square",.09)},done:()=>{tone(990,.08,.08,"square");tone(660,.16,.08,"square",.09)},end:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.1,.08,"square",i*.09))},
- voice:{rep:()=>tone(1400,.025,.05,"triangle"),count:n=>say(String(n)),go:()=>say("Go"),done:()=>say("Done"),end:()=>say("Done. Well done.")}};
+ beep:{count:()=>tone(520,.1,.14),go:()=>tone(880,.25,.18),done:()=>{tone(1100,.14,.2);tone(740,.3,.2,"sine",.16)},end:()=>{tone(880,.2,.18);tone(1100,.3,.18,"sine",.25)}},
+ chime:{count:()=>tone(784,.35,.16),go:()=>{tone(1047,.7,.18);tone(1319,.7,.12,"sine",.08)},done:()=>{tone(1319,.35,.18);tone(1047,.6,.16,"sine",.2)},end:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.6,.16,"sine",i*.16))},
+ wood:{count:()=>tone(900,.05,.25,"triangle"),go:()=>{tone(1200,.06,.3,"triangle");tone(1200,.06,.3,"triangle",.12)},done:()=>{tone(1400,.07,.3,"triangle");tone(900,.12,.3,"triangle",.1)},end:()=>[0,.12,.24].forEach(d=>tone(1000,.08,.3,"triangle",d))},
+ arcade:{count:()=>tone(440,.1,.07,"square"),go:()=>{tone(660,.08,.08,"square");tone(990,.18,.08,"square",.09)},done:()=>{tone(990,.08,.08,"square");tone(660,.16,.08,"square",.09)},end:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.1,.08,"square",i*.09))},
+ voice:{count:n=>say(String(n)),go:()=>say("Go"),done:()=>say("Done"),end:()=>say("Done. Well done.")}};
 function snd(kind,n){const k=$("snd").value;if(k==="off")return;const p=SND[k]||SND.beep;try{p[kind]&&p[kind](n)}catch(e){}}
 try{const v=localStorage.getItem("mat_snd");if(v&&[...$("snd").options].some(o=>o.value===v))$("snd").value=v}catch(e){}
 $("snd").onchange=()=>{try{localStorage.setItem("mat_snd",$("snd").value)}catch(e){}$("sndtest").click()};
@@ -207,7 +207,6 @@ const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
 function tick(){
  const s=steps[cur];if(!s||s.dur==null)return
  const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);
- if(s.t==="work"&&s.reps){const k=Math.min(s.reps,Math.floor(e/s.tempo)+1);const key="r"+k;if(!played.has(key)&&e>.02){played.add(key);snd("rep")}}
  if(s.z3&&rem<=s.z3){$("cue").textContent="Now build up to Z3";$("cue").className="cue z3"}
  else if(rem<=3&&rem>0&&cur+1<steps.length){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
  if(e>=D){next()}}
