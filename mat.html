@@ -199,7 +199,7 @@ function show(i){
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
  if(s.t==="manual")$("tm").textContent="✓";
  const after=s.t==="rest"&&i>0&&steps[i-1].t!=="rest";   // a set / hold / warm-up exercise just ended
- if(s.t==="work"||s.t==="warm")snd("go");   // tone at "0" of the previous counter
+ if(s.t!=="rest")snd("go");   // tone at "0" of the previous counter (work, warm-up, cool-down)
  else if(s.t==="rest"&&$("snd").value==="voice"){const nx=/^(Next|Switch)/.test(s.label)?s.label.replace(/^Next: /,"Next, ").replace(/ · /," "):"";if(after||nx)say((after?"Done. ":"")+nx)}
  else if(s.t==="rest"&&i>0)snd("done");
  listRender();tick()}
