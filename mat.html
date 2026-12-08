@@ -93,7 +93,6 @@ body.running .top{display:none}
  <!-- 2 · run -->
  <div id="run" class="wrap hide" style="gap:10px">
   <div class="card">
-   <span class="phase" id="ph">–</span>
    <div class="title" id="ti">–</div>
    <div class="mut" id="su"></div>
    <img id="img" class="img hide" alt="">
@@ -189,8 +188,7 @@ function stepDur(s){return s.dur==null?null:s.dur+(s.extra||0)}
 function nextName(n){if(n.t==="rest")return /^Vest/.test(n.label)?n.label.replace(/ ·.*/,""):"Rest";return n.label.replace(/^Warm-up · /,"")}
 function show(i){
  cur=i;const s=steps[i];if(!s){finish();return}
- $("ph").textContent=s.t==="work"?"Work":s.t==="rest"?"Rest":s.t==="warm"?"Warm-up":s.t==="cool"?"Cool-down":"";
- $("ph").className="phase "+(s.t==="work"?"work":s.t==="rest"?"rest":"");document.body.classList.toggle("rest",s.t==="rest");
+document.body.classList.toggle("rest",s.t==="rest");
  $("ti").textContent=s.label;$("su").textContent=s.cue||"";$("pos").textContent=(s.t==="work"&&s.set?"Set "+s.set+" · ":"")+(i+1)+"/"+steps.length;
  const im=$("img");im.classList.add("hide");
  if(s.img){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+s.img}
