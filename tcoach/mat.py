@@ -201,11 +201,11 @@ MOB = {
         ("Glute smash", 120, True, ""), ("Pigeon stretch", 120, True, ""),
         ("90/90", 120, True, "12 reps per side"), ("Deep squat", 60, False, "")]),
     2: ("M2 Calves, ankles and feet", "After long runs, downhill reps or treadmill -6 %", [
-        ("Downward dog walk", 90, True, "12 reps per side"), ("Plantar ball roll", 180, True, ""),
+        ("Downward dog walk", 90, False, "Alternate sides, 12 reps per side"), ("Plantar ball roll", 180, True, ""),
         ("Calf smash", 240, True, ""), ("Banded ankle mobilization", 240, True, ""),
         ("Shin roll", 120, True, ""), ("Deep squat", 60, False, ""), ("Hamstring stretch", 60, True, "")]),
     3: ("M3 Hamstrings, glutes and back", "After strength days; tight hamstrings or lower back", [
-        ("Back rolls", 30, False, ""), ("Downward dog walk", 90, True, "12 reps per side"),
+        ("Back rolls", 30, False, ""), ("Downward dog walk", 90, False, "Alternate sides, 12 reps per side"),
         ("Hamstring floss", 240, True, ""), ("Glute smash", 180, True, ""), ("Pigeon stretch", 120, True, ""),
         ("Banded hamstring stretch", 120, True, ""), ("World's greatest stretch", 120, True, "6 reps per side"),
         ("Child's pose", 60, False, "")]),
@@ -214,7 +214,7 @@ MOB = {
         ("Deep lunge", 60, True, ""), ("Plantar ball roll", 120, True, ""), ("T-spine extension", 120, False, ""),
         ("Back rolls", 30, False, ""), ("Child's pose", 60, False, "")]),
     5: ("M5 Full-body reset", "Rest day or recovery week", [
-        ("Child's pose", 20, False, ""), ("Cobra", 20, False, ""), ("Downward dog walk", 40, True, "12 reps per side"),
+        ("Child's pose", 20, False, ""), ("Cobra", 20, False, ""), ("Downward dog walk", 40, False, "Alternate sides, 12 reps per side"),
         ("Deep lunge", 40, True, ""), ("Couch stretch", 40, True, ""), ("Pigeon stretch", 40, True, ""),
         ("90/90", 40, True, "12 reps per side"), ("Deep squat", 30, False, ""),
         ("World's greatest stretch", 60, True, ""), ("Hamstring stretch", 30, True, ""), ("Back rolls", 20, False, ""),
