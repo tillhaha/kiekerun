@@ -113,7 +113,7 @@ ST_WARM = [
     ("Single-leg glute bridge", 12, 2.0, True, "Push through the heel, hips level"),
     ("Side plank", None, 30, True, "Body in one line"),
     ("Single-leg balance", None, 30, True, "Soft knee, hips level"),
-    ("Front lunge", 5, 2.5, True, "Bodyweight only, groove the movement"),
+    ("Front lunge", 5, 2.5, True, "Bodyweight, groove the movement"),
 ]
 ST_PUSHUP = ("Push-up", 8, 2.5)
 ST_ROUND = [  # in order; the push-up follows the step-up and the step-down
