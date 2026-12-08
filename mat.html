@@ -198,10 +198,10 @@ function show(i){
  s.extra=s.extra||0;t0=performance.now();acc=0;
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
  if(s.t==="manual")$("tm").textContent="✓";
- const after=s.t==="rest"&&i>0&&steps[i-1].t==="work"&&WK.kind==="mobility";   // mobility: "done" when a hold ends
- if(s.t==="work")snd("go");
+ const after=s.t==="rest"&&i>0&&steps[i-1].t!=="rest";   // a set / hold / warm-up exercise just ended
+ if(s.t==="work"||s.t==="warm")snd("go");   // tone at "0" of the previous counter
  else if(s.t==="rest"&&$("snd").value==="voice"){const nx=/^(Next|Switch)/.test(s.label)?s.label.replace(/^Next: /,"Next, ").replace(/ · /," "):"";if(after||nx)say((after?"Done. ":"")+nx)}
- else if(after)snd("done");
+ else if(s.t==="rest"&&i>0)snd("done");
  listRender();tick()}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
 function tick(){
@@ -209,7 +209,7 @@ function tick(){
  const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);
  if(s.t==="work"&&s.reps){const k=Math.min(s.reps,Math.floor(e/s.tempo)+1);const key="r"+k;if(!played.has(key)&&e>.02){played.add(key);snd("rep")}}
  if(s.z3&&rem<=s.z3){$("cue").textContent="Now build up to Z3";$("cue").className="cue z3"}
- else if(rem<=3&&rem>0&&cur+1<steps.length&&s.t==="rest"){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
+ else if(rem<=3&&rem>0&&cur+1<steps.length){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
  if(e>=D){next()}}
 const next=()=>{cur+1>=steps.length?finish():show(cur+1)};
 $("skip").onclick=next;$("back").onclick=()=>{if(cur>0)show(cur-1)};
