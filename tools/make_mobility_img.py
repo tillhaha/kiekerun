@@ -1,5 +1,6 @@
 """Generates the stick-figure SVGs for the mobility exercises into ./img (run: python tools/make_mobility_img.py).
-Same look as the existing graphics: cream card, ink lines, orange torso, teal props."""
+Same look as the existing graphics, but orange is reserved for the weight vest (strength graphics):
+here the body is plain ink and everything that is equipment (tag, band, ball, roller, box, wall) is teal."""
 import sys
 from pathlib import Path
 
@@ -22,11 +23,10 @@ def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False):
          f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>',
          f'<line x1="20" y1="{GROUND}" x2="300" y2="{GROUND}" stroke="{INK}" stroke-width="3" opacity=".35"/>']
     if wall:
-        s.append(f'<line x1="26" y1="40" x2="26" y2="{GROUND}" stroke="{INK}" stroke-width="5" opacity=".35"/>')
+        s.append(f'<line x1="26" y1="40" x2="26" y2="{GROUND}" stroke="{TEAL}" stroke-width="6" opacity=".55"/>')
     s.extend(props)
     (x1, y1), (x2, y2) = torso
-    s.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{ORANGE}" stroke-width="22" stroke-linecap="round" opacity=".9"/>')
-    s.append(pl(torso))
+    s.append(pl(torso, 9))
     for i, limb in enumerate(limbs):
         s.append(pl(limb, 7 if i % 2 == 0 else 6))
     s.append(f'<circle cx="{head[0]}" cy="{head[1]}" r="13" fill="{BG}" stroke="{INK}" stroke-width="6"/>')
@@ -34,7 +34,7 @@ def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False):
         s.append(f'<text x="{W / 2:g}" y="222" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="{GREY}">{caption}</text>')
     if tag:
         tw = 14 + 9 * len(tag)
-        s.append(f'<rect x="12" y="12" width="{tw}" height="26" rx="13" fill="{ORANGE}"/>'
+        s.append(f'<rect x="12" y="12" width="{tw}" height="26" rx="13" fill="{TEAL}"/>'
                  f'<text x="{12 + tw / 2}" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#fff">{tag}</text>')
     s.append("</svg>")
     return "".join(s)
@@ -108,7 +108,7 @@ POSES = {
         props=[arc("M 205 150 Q 225 185 195 196")]),
     "Hamstring floss": dict(head=(130, 62), torso=[(130, 138), (130, 86)],
         limbs=[[(130, 140), (190, 148), (250, 154)], [(130, 140), (180, 148), (185, 198)], [(130, 92), (160, 115), (180, 140)]],
-        props=[f'<rect x="88" y="172" width="90" height="30" rx="4" fill="#c9c3b4" stroke="{INK}" stroke-width="3"/>', ball(130, 158, 14),
+        props=[f'<rect x="88" y="172" width="90" height="30" rx="4" fill="#9fd3df" stroke="{TEAL}" stroke-width="3"/>', ball(130, 158, 14),
                arc("M 262 120 Q 275 150 262 180")], caption=["Auf Ball und Box,", "Knie strecken und beugen"], tag="BALL + BOX"),
     "Banded hamstring stretch": dict(head=(68, 190), torso=[(85, 194), (150, 194)],
         limbs=[[(150, 194), (215, 196), (262, 196)], [(150, 194), (185, 120), (205, 70)], [(88, 194), (105, 160), (125, 140)]],
