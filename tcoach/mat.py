@@ -280,7 +280,7 @@ def mobility_workout(m: int) -> dict:
         eq, cue = MOB_CUE[ex]
         flow = m == 5 and i < MOB_FLOW
         label_ex = ("Flow · " if flow and i == 0 else "") + ex
-        text = " · ".join(x for x in ((eq + ": " if eq else "") + cue, dose) if x)
+        text = " · ".join(x for x in (cue, dose) if x)   # equipment is on the graphic tag and the start screen
         steps.append(_step("rest", f"Next: {ex}", 5 if flow and i else MOB_NEXT_S, cue=text))
         sides = ("right", "left") if uni else (None,)
         for si, side in enumerate(sides):

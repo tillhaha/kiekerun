@@ -194,7 +194,8 @@ def test_mobility_m1_to_m5():
     assert [s["label"] for s in m1["steps"] if s["t"] == "work"][:4] == [
         "Child's pose", "World's greatest stretch · RIGHT", "World's greatest stretch · LEFT", "Couch stretch · RIGHT"]
     assert next(s for s in m1["steps"] if s["label"] == "Couch stretch · RIGHT")["dur"] == 120
-    assert "Lacrosse ball" in next(s for s in m1["steps"] if s["label"] == "Glute smash · RIGHT")["cue"]
+    assert "Lacrosse ball" in m1["equipment"]
+    assert next(s for s in m1["steps"] if s["label"] == "Glute smash · RIGHT")["cue"].startswith("Sit on the ball")
     m5 = mat.build("mobility", m=5)
     assert sum(1 for s in m5["steps"] if s["t"] == "work" and s["label"].startswith("Couch stretch")) == 4
     kind, kw = mat.parse_marker(mat.marker("mobility", m=4))

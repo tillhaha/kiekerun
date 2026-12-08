@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tcoach import mat  # noqa: E402
 
 BG, INK, ORANGE, TEAL, GREY = "#f4f1ea", "#1b1b1b", "#ff6a1a", "#0a8fb0", "#555"
-W, H, GROUND = 320, 230, 202
+W, H, GROUND = 320, 212, 202
 
 
 def pl(pts, w=7):
@@ -131,33 +131,6 @@ POSES = {
 }
 
 
-CAPTIONS = {
-    "Child's pose": "Hüfte zu den Fersen, Arme lang",
-    "World's greatest stretch": "Tiefer Ausfallschritt, Arm aufdrehen",
-    "Couch stretch": "Knie an der Wand, Gesäß fest",
-    "Couch stretch, gentle": "Knie an der Wand, nur sanft dehnen",
-    "Banded hip distraction": "Band nach hinten, in den Ausfall sinken",
-    "Glute smash": "Auf dem Ball, Knöchel über Knie",
-    "Pigeon stretch": "Schienbein quer, nach vorn falten",
-    "90/90": "Knie 90°, von Seite zu Seite schwenken",
-    "Deep squat": "Ellbogen drücken Knie raus, Brust hoch",
-    "Downward dog walk": "Hüfte hoch, abwechselnd Knie beugen",
-    "Plantar ball roll": "Langsam von Ferse bis Vorfuß rollen",
-    "Calf smash": "Auf Tiefpunkten pausieren, Fuß beugen",
-    "Banded ankle mobilization": "Band am Knöchel, Knie über die Zehen",
-    "Shin roll": "Schienbein rollen, Knöchel bis unters Knie",
-    "Hamstring stretch": "Bein gestreckt, aus der Hüfte beugen",
-    "Back rolls": "Wirbel für Wirbel abrollen, schaukeln",
-    "Hamstring floss": "Auf Ball und Box, Knie strecken und beugen",
-    "Banded hamstring stretch": "5 s ins Band drücken, dann weiter ziehen",
-    "Quad smash": "Langsame Bahnen, anspannen und lösen",
-    "Deep lunge": "Hüfte nach vorn, Brust aufrecht",
-    "T-spine extension": "Rolle quer unter dem oberen Rücken",
-    "Cobra": "Hüfte am Boden, Brust hoch",
-    "Open book": "Seitlage, oberen Arm aufdrehen",
-}
-
-
 def main():
     out = Path(__file__).resolve().parent.parent / "img"
     out.mkdir(exist_ok=True)
@@ -168,7 +141,7 @@ def main():
     if missing:
         sys.exit("no pose for: " + ", ".join(missing))
     for name in sorted(names):
-        (out / (mat.key(name) + ".svg")).write_text(fig(**{**pose[name], "caption": CAPTIONS[name]}), encoding="utf-8")
+        (out / (mat.key(name) + ".svg")).write_text(fig(**{k: v for k, v in pose[name].items() if k != "caption"}), encoding="utf-8")
         print(mat.key(name))
 
 

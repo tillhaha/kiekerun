@@ -38,9 +38,10 @@ button:disabled{opacity:.4}
 .phase{font:700 16px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .phase.work{color:var(--ink)}.phase.rest{color:var(--ok)}
 .title{font:700 clamp(30px,8vw,46px)/1.05 var(--fd);text-transform:uppercase;font-style:italic;margin:2px 0}
-.time{font:700 clamp(90px,min(34vw,24vh),230px)/.95 var(--fd);font-style:italic;font-variant-numeric:tabular-nums;text-align:center;margin:4px 0}
+.time{font:700 clamp(90px,min(34vw,24vh),230px)/.95 var(--fd);font-style:italic;font-variant-numeric:tabular-nums;text-align:center;margin:2px 0 0}
 body.rest .time{color:var(--ok)}
-.cue{font-size:18px;text-align:center;min-height:26px}.cue.z3{color:var(--alert-tint-ink);font-weight:700}
+body.running .top{display:none}
+.cue{font-size:18px;text-align:center}.cue:empty{display:none}.cue.z3{color:var(--alert-tint-ink);font-weight:700}
 .next{font:600 clamp(22px,6vw,30px)/1.15 var(--fd);letter-spacing:.03em}.next small{display:block;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .img{display:block;margin:6px auto;max-width:100%;max-height:34vh;border-radius:8px}
 #plan>summary{cursor:pointer;font:700 15px var(--fd);letter-spacing:.14em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}#plan>summary::-webkit-details-marker{display:none}#plan>summary::after{content:"+";font-size:22px;line-height:1}#plan[open]>summary::after{content:"–"}#plan[open]>summary{margin-bottom:8px}
@@ -52,7 +53,7 @@ body.rest .time{color:var(--ok)}
 </head>
 <body>
 <div class="wrap">
- <div class="top"><b>KiekeRun · Mat</b><a href="/">← Treadmill</a></div>
+ <div class="top" id="top"><b>KiekeRun · Mat</b><a href="/">← Treadmill</a></div>
 
  <!-- 1 · choose -->
  <div id="pick" class="wrap" style="gap:12px">
@@ -92,7 +93,7 @@ body.rest .time{color:var(--ok)}
  <!-- 2 · run -->
  <div id="run" class="wrap hide" style="gap:10px">
   <div class="card">
-   <div class="row" style="justify-content:space-between"><span class="phase" id="ph">–</span><span class="mut small" id="pos">–</span></div>
+   <span class="phase" id="ph">–</span>
    <div class="title" id="ti">–</div>
    <div class="mut" id="su"></div>
    <img id="img" class="img hide" alt="">
@@ -103,7 +104,7 @@ body.rest .time{color:var(--ok)}
   <div class="card next" id="nx">–</div>
   <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
   <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><button class="dng" id="quit">Quit</button></div>
-  <details class="card" id="plan"><summary><span>Plan (<span id="tot">–</span>)</span></summary><div id="list"></div></details>
+  <details class="card" id="plan"><summary><span>Plan · <span id="pos">–</span> · <span id="tot">–</span></span></summary><div id="list"></div></details>
  </div>
 
  <!-- 3 · feedback + upload -->
@@ -188,9 +189,9 @@ function stepDur(s){return s.dur==null?null:s.dur+(s.extra||0)}
 function nextName(n){if(n.t==="rest")return /^Vest/.test(n.label)?n.label.replace(/ ·.*/,""):"Rest";return n.label.replace(/^Warm-up · /,"")}
 function show(i){
  cur=i;const s=steps[i];if(!s){finish();return}
- $("ph").textContent=s.t==="work"?"Set "+(s.set||""):s.t==="rest"?"Rest":s.t==="warm"?"Warm-up":"";
+ $("ph").textContent=s.t==="work"?"Work":s.t==="rest"?"Rest":s.t==="warm"?"Warm-up":s.t==="cool"?"Cool-down":"";
  $("ph").className="phase "+(s.t==="work"?"work":s.t==="rest"?"rest":"");document.body.classList.toggle("rest",s.t==="rest");
- $("ti").textContent=s.label;$("su").textContent=s.cue||"";$("pos").textContent=(i+1)+" / "+steps.length;
+ $("ti").textContent=s.label;$("su").textContent=s.cue||"";$("pos").textContent=(s.t==="work"&&s.set?"Set "+s.set+" · ":"")+(i+1)+"/"+steps.length;
  const im=$("img");im.classList.add("hide");
  if(s.img){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+s.img}
  $("cue").textContent="";$("cue").className="cue";played=new Set();
@@ -216,12 +217,12 @@ $("add").onclick=()=>{const s=steps[cur];if(s&&s.dur!=null){s.extra=(s.extra||0)
 $("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt;$("pause").textContent="Pause"}else{acc=elapsedStep();paused=true;pausedAt=Date.now();$("pause").textContent="Resume"}};
 $("quit").onclick=()=>{const q=$("quit");if(!q.dataset.arm){q.dataset.arm="1";q.textContent="Really quit?";setTimeout(()=>{q.dataset.arm="";q.textContent="Quit"},3000);return}
  q.dataset.arm="";q.textContent="Quit";stop();$("run").classList.add("hide");$("pick").classList.remove("hide")};
-function stop(){clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
+function stop(){document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
 let sndChk=null;
 function begin(){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
  clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||(AC&&AC.state==="running"))},1500);
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
- $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";paused=false;pausedMs=0;startedAt=new Date();lock(true);
+ $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick()},100);show(0)}
 $("go").onclick=()=>{if(!WK)return;
  if(WK.equipment&&WK.equipment.length){$("rname").textContent=WK.name;$("rmeta").textContent="≈ "+Math.round(WK.duration_s/60)+" min";
