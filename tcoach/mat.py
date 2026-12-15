@@ -42,7 +42,6 @@ ME_EX = [
     ("Goblet squat", 3.0, False, "Weight at the chest, upright torso, controlled", 4),
     ("2-hand kettlebell swing", 2.0, False, "Hinge from the hips, not a squat", 4),
 ]
-COOLDOWN_S = 10 * 60
 
 CORE_WARM = [("Cat-cow", ""), ("Glute bridge", ""), ("Dead bug, slow", ""), ("Bird dog, slow, alternating", "")]
 CORE_EX = [
@@ -86,7 +85,6 @@ def me_workout(wo: int, sets: int | None = None) -> dict:
                     steps.append(_step("rest", f"Switch side · {name}", ri))
                 steps.append(_step("work", f"{name}" + (f" · {side.upper()}" if side else ""), ME_REPS * tempo,
                                    cue=cue, reps=ME_REPS, tempo=tempo, set=f"{s}/{sets}", load=load))
-    steps.append(_step("cool", "Easy cool-down", COOLDOWN_S, cue="Bring the heart rate down"))
     return {"kind": "me", "name": f"ME WO {wo}", "wo": wo, "sets": sets, "load": load, "note": note,
             "steps": steps, "duration_s": sum(s["dur"] or 90 for s in steps)}
 
