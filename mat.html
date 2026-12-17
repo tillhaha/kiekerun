@@ -59,6 +59,8 @@ body.running .top{display:none}
 
  <!-- 1 · choose -->
  <div id="pick" class="wrap" style="gap:12px">
+  <div class="card hide" id="resume"><h2>Unfinished workout</h2><div class="title" id="rsname" style="margin:4px 0">–</div><div class="mut" id="rsinfo"></div>
+   <div class="row fill" style="margin-top:10px"><button class="big pri" id="rsgo">Resume</button><button class="big" id="rsdrop">Discard</button></div></div>
   <div class="card"><h2>Planned today</h2><div id="today" class="wrap" style="gap:8px"><span class="mut">Loading from intervals.icu…</span></div></div>
   <div class="card"><h2>Choose a workout</h2>
    <div class="kinds" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button></div>
@@ -87,7 +89,8 @@ body.running .top{display:none}
  <!-- 1b · ready: equipment check before strength / mobility -->
  <div id="ready" class="wrap hide" style="gap:12px">
   <div class="card"><h2>Get ready</h2><div class="title" id="rname" style="margin:4px 0">–</div><div class="mut" id="rmeta"></div>
-   <h2 style="margin-top:14px">Equipment</h2><ul id="rlist" style="margin:6px 0 0;padding-left:20px;line-height:1.7"></ul></div>
+   <h2 style="margin-top:14px">Equipment</h2><ul id="rlist" style="margin:6px 0 0;padding-left:20px;line-height:1.7"></ul>
+   <h2 style="margin-top:14px">Exercises</h2><div class="mut" id="rwarm" style="margin-top:6px"></div><ol id="rex" style="margin:6px 0 0;padding-left:22px;line-height:1.7"></ol></div>
   <button class="pri big" id="rstart">Start workout</button>
   <button id="rback">‹ Back</button>
  </div>
@@ -105,6 +108,7 @@ body.running .top{display:none}
   <div class="card next" id="nx">–</div>
   <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
   <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><button class="dng" id="quit">Quit</button></div>
+  <button id="early" style="width:100%">Finish early and log</button>
   <details class="card" id="plan"><summary><span>Plan · <span id="pos">–</span> · <span id="tot">–</span></span></summary><div id="list"></div></details>
  </div>
 
@@ -170,6 +174,10 @@ const DEFSETS={1:4,2:4,3:6,4:5,5:6,6:6,7:6,8:8,9:6,10:8,11:8,12:8,13:8,14:8};
 function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,false);PAIRED=it.event_id||null;
  if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else if(m.kind==="mobility"){$("mob").value=m.m}else if(m.kind==="strength"){$("srounds").value=m.rounds;if(![...$("vest").options].some(o=>+o.value===m.vest))$("vest").add(new Option(m.vest,m.vest));$("vest").value=m.vest}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
  WK=m;$("go").disabled=false;$("info").textContent="Planned: "+m.name+" · ≈ "+Math.round(m.duration_s/60)+" min"}
+setTimeout(()=>{const ck=readCk();if(!ck)return;$("resume").classList.remove("hide");$("rsname").textContent=ck.wk.name;
+ $("rsinfo").textContent="Step "+(ck.cur+1)+"/"+ck.wk.steps.length+" · started "+new Date(ck.startedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ $("rsgo").onclick=()=>{WK=ck.wk;PAIRED=ck.paired||null;$("resume").classList.add("hide");$("pick").classList.add("hide");begin(ck)};
+ $("rsdrop").onclick=()=>{dropCk();$("resume").classList.add("hide")}},0);
 (async()=>{
  try{PROG=await API("/api/mat/progress");if(PROG.me.next_wo){$("wo").value=PROG.me.next_wo;$("sets").value=DEFSETS[PROG.me.next_wo]}}catch(e){}
  await preview();
@@ -203,7 +211,7 @@ document.body.classList.toggle("rest",s.t==="rest");
  if(s.t!=="rest")snd("go");   // tone at "0" of the previous counter (work, warm-up, cool-down)
  else if(s.t==="rest"&&$("snd").value==="voice"){const nx=/^(Next|Switch)/.test(s.label)?s.label.replace(/^Next: /,"Next, ").replace(/ · /," "):"";if(after||nx)say((after?"Done. ":"")+nx)}
  else if(s.t==="rest"&&i>0)snd("done");
- listRender();tick()}
+ listRender();tick();save(true)}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
 function tick(){
  const s=steps[cur];if(!s||s.dur==null)return
@@ -217,20 +225,35 @@ $("add").onclick=()=>{const s=steps[cur];if(s&&s.dur!=null){s.extra=(s.extra||0)
 $("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt;$("pause").textContent="Pause"}else{acc=elapsedStep();paused=true;pausedAt=Date.now();$("pause").textContent="Resume"}};
 $("quit").onclick=()=>{const q=$("quit");if(!q.dataset.arm){q.dataset.arm="1";q.textContent="Really quit?";setTimeout(()=>{q.dataset.arm="";q.textContent="Quit"},3000);return}
  q.dataset.arm="";q.textContent="Quit";stop();$("run").classList.add("hide");$("pick").classList.remove("hide")};
-function stop(){document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
+function stop(){dropCk();document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
 let sndChk=null;
-function begin(){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
+// A running workout is checkpointed to localStorage (every ~2 s and on every step change), so a reloaded or killed tab can resume it.
+const CK="mat_ckpt";let lastSave=0;
+function save(force){if(!timer||!WK||!startedAt)return;const n=Date.now();if(!force&&n-lastSave<2000)return;lastSave=n;
+ try{localStorage.setItem(CK,JSON.stringify({wk:WK,paired:PAIRED,cur,acc:elapsedStep(),extras:steps.map(x=>x.extra||0),startedAt:startedAt.toISOString(),pausedMs,saved:n}))}catch(e){}}
+function dropCk(){try{localStorage.removeItem(CK)}catch(e){}}
+function readCk(){try{const c=JSON.parse(localStorage.getItem(CK)||"null");return c&&c.wk&&c.wk.steps&&Date.now()-c.saved<6*3600e3?c:null}catch(e){return null}}
+function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
  clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||(AC&&AC.state==="running"))},1500);
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
- clearInterval(timer);timer=setInterval(()=>{if(!paused)tick()},100);show(0)}
+ clearInterval(timer);timer=setInterval(()=>{if(!paused)tick();save()},100);
+ if(ck){startedAt=new Date(ck.startedAt);pausedMs=ck.pausedMs+(Date.now()-ck.saved);steps.forEach((x,i)=>{x.extra=ck.extras[i]||0});show(Math.min(ck.cur,steps.length-1));
+  acc=ck.acc;paused=true;pausedAt=Date.now();$("pause").textContent="Resume";tick()}
+ else{$("pause").textContent="Pause";show(0)}}
+// exercise names of a workout, in order: warm-up ones and main ones (unique, without side / set suffix)
+function exerciseNames(w){const warm=[],main=[];w.steps.forEach(s=>{if(s.t!=="work"&&s.t!=="warm")return;
+  const n=s.label.replace(/^Warm-up · /,"").split(" · ")[0],a=s.t==="warm"?warm:main;if(!a.includes(n))a.push(n)});return{warm,main}}
 $("go").onclick=()=>{if(!WK)return;
- if(WK.equipment&&WK.equipment.length){$("rname").textContent=WK.name;$("rmeta").textContent="≈ "+Math.round(WK.duration_s/60)+" min";
-  $("rlist").innerHTML="";WK.equipment.forEach(e=>{const li=document.createElement("li");li.textContent=e;$("rlist").appendChild(li)});
-  $("pick").classList.add("hide");$("ready").classList.remove("hide");window.scrollTo(0,0)}
- else begin()};
-$("rstart").onclick=begin;
+ $("rname").textContent=WK.name;$("rmeta").textContent="≈ "+Math.round(WK.duration_s/60)+" min"+(WK.note?" · "+WK.note:"");
+ $("rlist").innerHTML="";(WK.equipment||[]).forEach(e=>{const li=document.createElement("li");li.textContent=e;$("rlist").appendChild(li)});
+ const ex=exerciseNames(WK);$("rwarm").textContent=ex.warm.length?"Warm-up: "+ex.warm.join(" · "):"";
+ $("rex").innerHTML="";ex.main.forEach(e=>{const li=document.createElement("li");li.textContent=e;$("rex").appendChild(li)});
+ $("pick").classList.add("hide");$("ready").classList.remove("hide");window.scrollTo(0,0)};
+$("rstart").onclick=()=>begin();
 $("sndwarn").onclick=()=>{unlockAudio();$("sndwarn").classList.add("hide");setTimeout(()=>snd("count",1),150)};
+$("early").onclick=()=>{const b=$("early");if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Really finish now?";setTimeout(()=>{b.dataset.arm="";b.textContent="Finish early and log"},3000);return}
+ b.dataset.arm="";b.textContent="Finish early and log";finish()};
 $("rback").onclick=()=>{$("ready").classList.add("hide");$("pick").classList.remove("hide")};
 
 /* ---------- done + upload ---------- */

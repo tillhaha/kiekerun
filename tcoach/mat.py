@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 
 KINDS = ("me", "core15", "strength", "mobility")
 ME_REPS = 10
+LEAD_IN_S = 10   # "get ready" countdown before the first exercise of every workout
 
 # WO: (default sets, load, rest between sets s, rest between right/left s, rest between exercises s, note)
 ME_WO = {
@@ -87,8 +88,11 @@ def me_workout(wo: int, sets: int | None = None) -> dict:
                     steps.append(_step("rest", f"Switch side · {name}", ri))
                 steps.append(_step("work", f"{name}" + (f" · {side.upper()}" if side else ""), ME_REPS * tempo,
                                    cue=cue, reps=ME_REPS, tempo=tempo, set=f"{s}/{sets}", load=load))
+    equipment = ["Yoga mat", "Box or sturdy step (step-ups)"]
+    if wo >= 4:
+        equipment += ["Weight vest or loaded backpack (+10 % body weight)", "Kettlebell or dumbbell (goblet squat, swing)"]
     return {"kind": "me", "name": f"ME WO {wo}", "wo": wo, "sets": sets, "load": load, "note": note,
-            "steps": steps, "duration_s": sum(s["dur"] or 90 for s in steps)}
+            "equipment": equipment, "steps": steps, "duration_s": sum(s["dur"] or 90 for s in steps)}
 
 
 def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
@@ -97,13 +101,14 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
     work, change = (45, 5) if hard else (40, 10)
     steps = [_step("warm", f"Warm-up · {n}", 30, cue=c, img=CORE_WARM_IMG[n]) for n, c in CORE_WARM]
     steps[0]["cue"] = "2 min warm-up, 30 s each"
+    steps.insert(0, _step("rest", f"Next: {CORE_WARM[0][0]}", LEAD_IN_S))
     for r in range(1, rounds + 1):
         for i, (n, cue, focus) in enumerate(CORE_EX):
             steps.append(_step("work", n, work, cue=cue, focus=focus, set=f"{r}/{rounds}"))
             if not (r == rounds and i == len(CORE_EX) - 1):
                 steps.append(_step("rest", "Change" if i < len(CORE_EX) - 1 else f"Round {r + 1} next", change))
     return {"kind": "core15", "name": "Core 15", "rounds": rounds, "hard": hard,
-            "note": "Only a mat. Best straight after an easy Z1 run.", "steps": steps,
+            "note": "Only a mat. Best straight after an easy Z1 run.", "equipment": ["Yoga mat"], "steps": steps,
             "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 
@@ -137,7 +142,7 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
         raise ValueError("rounds must be a whole number 3-5")
     if not isinstance(vest, int) or isinstance(vest, bool) or not 0 <= vest <= 20:
         raise ValueError("vest must be a whole number of kg 0-20")
-    steps = []
+    steps = [_step("rest", f"Next: {ST_WARM[0][0]}", LEAD_IN_S)]
     for name, reps, t, uni, cue in ST_WARM:
         for side in ("right", "left") if uni else (None,):
             lab = name + (f" · {side.upper()}" if side else "")

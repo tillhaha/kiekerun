@@ -44,7 +44,8 @@ def test_me_validation():
 
 def test_core15_structure():
     w = mat.core15_workout()
-    assert [s["dur"] for s in w["steps"][:4]] == [30] * 4          # 2 min warm-up
+    assert [s["dur"] for s in w["steps"][:5]] == [10] + [30] * 4    # 10 s get-ready, then the 2 min warm-up
+    assert w["steps"][0]["t"] == "rest" and w["equipment"] == ["Yoga mat"]
     assert len(work(w)) == 15 and {s["dur"] for s in work(w)} == {40}
     assert w["steps"][-1]["t"] == "work"                            # no trailing change
     assert round(w["duration_s"] / 60) in (13, 14)
@@ -151,7 +152,8 @@ def test_mcp_save_mat_workout_and_progress(monkeypatch):
 def test_strength_stage3_home_with_vest():
     w = mat.build("strength", rounds=4, vest=8)
     labels = [s["label"] for s in w["steps"]]
-    assert labels[0].startswith("Warm-up · Single-leg glute bridge") and "Vest ON · 8 kg" in labels
+    assert labels[0] == "Next: Single-leg glute bridge" and w["steps"][0]["dur"] == 10   # get-ready first
+    assert labels[1].startswith("Warm-up · Single-leg glute bridge") and "Vest ON · 8 kg" in labels
     assert labels.index("Vest ON · 8 kg") < labels.index("Box step-up · RIGHT")
     names = [s["label"].split(" · ")[0] for s in work(w)]
     assert names[:7] == ["Box step-up", "Box step-up", "Push-up", "Box step-down", "Box step-down", "Push-up", "Front lunge"]
@@ -288,3 +290,11 @@ def test_graphics_are_english_and_have_no_vest_marking():
         for bad in ("WESTE", "Bank", "Sofa<", "Runde", "hoch", "WAND", "ROLLE<", "Körper", "halten"):
             assert bad not in txt, (f.name, bad)
         assert "#ff6a1a" not in txt, f.name   # orange is not used any more (it looked like a vest)
+
+
+def test_me_equipment_and_every_workout_starts_with_a_get_ready():
+    assert mat.me_workout(1)["equipment"] == ["Yoga mat", "Box or sturdy step (step-ups)"]
+    assert len(mat.me_workout(4)["equipment"]) == 4
+    for w in (mat.me_workout(2), mat.core15_workout(), mat.strength_workout(), mat.mobility_workout(2)):
+        assert w["steps"][0]["t"] == "rest" and w["steps"][0]["dur"] == 10 and w["steps"][0]["label"].startswith("Next: ")
+        assert w["equipment"]
