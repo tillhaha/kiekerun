@@ -44,6 +44,8 @@ ME_EX = [
 ]
 
 CORE_WARM = [("Cat-cow", ""), ("Glute bridge", ""), ("Dead bug, slow", ""), ("Bird dog, slow, alternating", "")]
+CORE_WARM_IMG = {"Cat-cow": "cat-cow", "Glute bridge": "glute-bridge", "Dead bug, slow": "dead-bug",
+                 "Bird dog, slow, alternating": "bird-dog"}
 CORE_EX = [
     ("Dead bug", "Lower back stays on the floor, 3 s per reach", "Anti-extension"),
     ("Side plank right", "Raise the top leg once it gets easy", "Lateral hip, downhill stability"),
@@ -93,7 +95,7 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
     if not isinstance(rounds, int) or isinstance(rounds, bool) or not 2 <= rounds <= 4:
         raise ValueError("rounds must be a whole number 2-4")
     work, change = (45, 5) if hard else (40, 10)
-    steps = [_step("warm", f"Warm-up · {n}", 30, cue=c) for n, c in CORE_WARM]
+    steps = [_step("warm", f"Warm-up · {n}", 30, cue=c, img=CORE_WARM_IMG[n]) for n, c in CORE_WARM]
     steps[0]["cue"] = "2 min warm-up, 30 s each"
     for r in range(1, rounds + 1):
         for i, (n, cue, focus) in enumerate(CORE_EX):
@@ -148,7 +150,7 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
         steps.append(_step("rest", f"Vest ON · {vest} kg", 45, cue="Put the weight vest on now"))
     for r in range(1, rounds + 1):
         feet = "feet on the floor" if r <= rounds // 2 else "feet on the bench"
-        pu_img = "push-up-feet-elevated"
+        pu_img = "push-up" if r <= rounds // 2 else "push-up-feet-elevated"
         for i, (name, reps, t, cue) in enumerate(ST_ROUND):
             if i:
                 steps.append(_step("rest", f"Next: {name}", 15, cue=cue))

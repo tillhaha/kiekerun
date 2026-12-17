@@ -1,4 +1,4 @@
-"""Generates the stick-figure SVGs for the mobility exercises into ./img (run: python tools/make_mobility_img.py).
+"""Generates the stick-figure SVGs for ALL mat exercises (mobility, strength, core, ME) into ./img (run: python tools/make_mobility_img.py).
 Same look as the existing graphics, but orange is reserved for the weight vest (strength graphics):
 here the body is plain ink and everything that is equipment (tag, band, ball, roller, box, wall) is teal."""
 import sys
@@ -16,12 +16,14 @@ def pl(pts, w=7):
             f'stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>')
 
 
-def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False):
+def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=False):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
          f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
          f'<path d="M0,0 L10,5 L0,10 z" fill="{TEAL}"/></marker></defs>',
          f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>',
          f'<line x1="20" y1="{GROUND}" x2="300" y2="{GROUND}" stroke="{INK}" stroke-width="3" opacity=".35"/>']
+    if flip:
+        s.append('<g transform="translate(320,0) scale(-1,1)">')
     if wall:
         s.append(f'<line x1="26" y1="40" x2="26" y2="{GROUND}" stroke="{TEAL}" stroke-width="6" opacity=".55"/>')
     s.extend(props)
@@ -30,6 +32,8 @@ def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False):
     for i, limb in enumerate(limbs):
         s.append(pl(limb, 7 if i % 2 == 0 else 6))
     s.append(f'<circle cx="{head[0]}" cy="{head[1]}" r="13" fill="{BG}" stroke="{INK}" stroke-width="6"/>')
+    if flip:
+        s.append("</g>")
     if caption:
         s.append(f'<text x="{W / 2:g}" y="222" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="{GREY}">{caption}</text>')
     if tag:
@@ -68,7 +72,7 @@ POSES = {
         props=[arc("M 232 40 Q 250 70 232 100")], caption=["Tiefer Ausfallschritt,", "Arm zum Himmel aufdrehen"]),
     "Couch stretch": dict(head=(115, 70), torso=[(110, 150), (115, 92)],
         limbs=[[(110, 150), (175, 150), (170, 198)], [(110, 150), (75, 196), (42, 130)], [(115, 94), (150, 120), (172, 148)]],
-        caption=["Hinteres Knie an der Wand,", "Gesäß fest, Rippen runter"], tag="WAND", wall=True),
+        caption=["Hinteres Knie an der Wand,", "Gesäß fest, Rippen runter"], tag="WALL", wall=True),
     "Couch stretch, gentle": None,
     "Banded hip distraction": dict(head=(135, 70), torso=[(130, 150), (134, 92)],
         limbs=[[(130, 150), (200, 150), (180, 198)], [(130, 150), (90, 198), (40, 198)], [(134, 96), (170, 125), (195, 148)]],
@@ -93,13 +97,13 @@ POSES = {
         props=[ball(214, 191, 11)], caption=["Langsamer Druck", "von Ferse bis Vorfuß"], tag="BALL"),
     "Calf smash": dict(head=(73, 110), torso=[(110, 180), (85, 130)],
         limbs=[[(110, 180), (165, 185), (215, 188)], [(110, 180), (150, 148), (200, 176)], [(85, 133), (70, 170), (62, 198)]],
-        props=[roller(178, 190, 11)], caption=["Auf Tiefpunkten pausieren,", "Fuß beugen"], tag="BALL / ROLLE"),
+        props=[roller(178, 190, 11)], caption=["Auf Tiefpunkten pausieren,", "Fuß beugen"], tag="BALL / ROLLER"),
     "Banded ankle mobilization": dict(head=(132, 70), torso=[(130, 148), (132, 92)],
         limbs=[[(130, 148), (205, 148), (172, 198)], [(130, 148), (90, 198), (40, 198)], [(132, 96), (168, 125), (205, 146)]],
         props=[band([(172, 196), (100, 170), (30, 140)], anchor=(24, 138))], caption=["Band am Knöchel,", "Knie über die Zehen schieben"], tag="BAND"),
     "Shin roll": dict(head=(222, 118), torso=[(120, 135), (200, 128)],
         limbs=[[(120, 135), (118, 190), (50, 194)], [(200, 130), (212, 165), (215, 198)], [(200, 134), (225, 168), (240, 198)]],
-        props=[roller(90, 190, 12)], caption=["Schienbein auf der Rolle,", "vom Knöchel bis unters Knie"], tag="ROLLE"),
+        props=[roller(90, 190, 12)], caption=["Schienbein auf der Rolle,", "vom Knöchel bis unters Knie"], tag="ROLLER"),
     "Hamstring stretch": dict(head=(205, 150), torso=[(120, 190), (190, 160)],
         limbs=[[(120, 190), (180, 194), (245, 196)], [(120, 190), (90, 152), (110, 198)], [(190, 162), (220, 178), (240, 190)]],
         caption=["Bein gestreckt, aus der Hüfte beugen,", "Rücken flach"]),
@@ -115,13 +119,13 @@ POSES = {
         props=[band([(205, 72), (160, 105), (126, 140)])], caption=["Band um den Fuß, Bein gestreckt,", "5 s drücken, dann weiter ziehen"], tag="BAND"),
     "Quad smash": dict(head=(62, 140), torso=[(88, 150), (160, 165)],
         limbs=[[(160, 165), (205, 172), (250, 182)], [(88, 150), (86, 196), (125, 196)]],
-        props=[roller(172, 184, 14)], caption=["Langsame Bahnen,", "anspannen und lösen"], tag="ROLLE"),
+        props=[roller(172, 184, 14)], caption=["Langsame Bahnen,", "anspannen und lösen"], tag="ROLLER"),
     "Deep lunge": dict(head=(150, 75), torso=[(140, 152), (145, 98)],
         limbs=[[(140, 152), (205, 150), (200, 198)], [(140, 152), (95, 175), (45, 196)], [(146, 100), (160, 62), (172, 30)]],
         caption=["Hüfte nach vorn,", "Brust aufrecht, Arme hoch"]),
     "T-spine extension": dict(head=(82, 184), torso=[(172, 184), (105, 172)],
         limbs=[[(172, 184), (200, 148), (218, 198)], [(105, 172), (96, 148), (82, 158)]],
-        props=[roller(112, 190, 12)], caption=["Rolle quer unter dem oberen Rücken,", "Segment für Segment überstrecken"], tag="ROLLE"),
+        props=[roller(112, 190, 12)], caption=["Rolle quer unter dem oberen Rücken,", "Segment für Segment überstrecken"], tag="ROLLER"),
     "Cobra": dict(head=(105, 128), torso=[(180, 192), (115, 150)],
         limbs=[[(180, 192), (230, 196), (272, 198)], [(115, 154), (118, 178), (120, 198)]],
         caption=["Hüfte bleibt am Boden,", "Brust hoch, Schultern weg von den Ohren"]),
@@ -129,6 +133,78 @@ POSES = {
         limbs=[[(170, 190), (215, 170), (235, 196)], [(100, 188), (60, 196)], [(102, 184), (100, 130), (96, 96)]],
         props=[arc("M 135 120 Q 110 80 80 100")], caption=["Seitlage, Knie 90°,", "oberen Arm aufdrehen, Blick folgt"]),
 }
+
+
+def box(x, y, w, h):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="#9fd3df" stroke="{TEAL}" stroke-width="3"/>'
+
+
+def weight(cx, cy, r=11):
+    return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{TEAL}"/><circle cx="{cx}" cy="{cy}" r="{r // 2}" fill="{BG}"/>'
+
+
+def up(x, y1, y2):
+    return arc(f"M {x} {y1} L {x} {y2}")
+
+
+# graphics keyed by file name (strength, core, ME); body is plain ink, equipment teal, no text except the tag
+EXTRA = {
+    "single-leg-glute-bridge": dict(head=(62, 184), torso=[(84, 194), (168, 150)],
+        limbs=[[(168, 150), (212, 142), (224, 198)], [(168, 150), (250, 102)], [(88, 196), (128, 198)]],
+        props=[up(110, 150, 112)]),
+    "glute-bridge": dict(head=(62, 184), torso=[(84, 194), (168, 150)],
+        limbs=[[(168, 150), (212, 142), (224, 198)], [(168, 150), (196, 140), (208, 198)], [(88, 196), (128, 198)]],
+        props=[up(110, 150, 112)]),
+    "side-plank": dict(head=(66, 108), torso=[(84, 130), (168, 162)],
+        limbs=[[(168, 162), (254, 192)], [(84, 130), (84, 198), (124, 198)], [(88, 128), (94, 76)]]),
+    "side-plank-right": None,
+    "side-plank-left": None,
+    "single-leg-balance": dict(head=(160, 42), torso=[(160, 60), (160, 126)],
+        limbs=[[(160, 126), (158, 165), (158, 200)], [(160, 126), (198, 128), (198, 168)], [(160, 72), (128, 98), (120, 120)], [(160, 72), (192, 98), (200, 120)]]),
+    "front-lunge": dict(head=(150, 46), torso=[(150, 66), (150, 124)],
+        limbs=[[(150, 124), (198, 130), (198, 198)], [(150, 124), (112, 190), (62, 194)], [(150, 76), (158, 100), (160, 118)]],
+        props=[up(262, 84, 150)]),
+    "box-step-up": dict(head=(168, 40), torso=[(164, 60), (160, 118)],
+        limbs=[[(160, 118), (205, 126), (208, 160)], [(160, 118), (148, 160), (140, 200)], [(164, 70), (176, 96), (170, 114)]],
+        props=[box(188, 162, 92, 40), up(100, 160, 100)], tag="BOX"),
+    "box-step-down": dict(head=(120, 28), torso=[(122, 48), (124, 98)],
+        limbs=[[(124, 98), (130, 132), (122, 166)], [(124, 98), (166, 130), (178, 198)], [(122, 58), (134, 82), (130, 96)]],
+        props=[box(80, 168, 90, 34), up(236, 100, 170)], tag="BOX"),
+    "push-up": dict(head=(232, 112), torso=[(205, 130), (130, 160)],
+        limbs=[[(130, 160), (62, 196)], [(205, 130), (212, 198)]], props=[up(150, 76, 118)]),
+    "push-up-feet-elevated": dict(head=(232, 112), torso=[(205, 130), (130, 148)],
+        limbs=[[(130, 148), (66, 160)], [(205, 130), (212, 198)]], props=[box(28, 164, 86, 38), up(160, 76, 112)], tag="BOX"),
+    "single-leg-rdl": dict(head=(248, 100), torso=[(148, 118), (226, 106)],
+        limbs=[[(148, 118), (146, 160), (142, 200)], [(148, 118), (104, 112), (58, 108)], [(224, 108), (228, 148), (226, 172)]],
+        props=[arc("M 168 70 L 110 70")]),
+    "nordic-hamstring-curl": dict(head=(122, 80), torso=[(130, 102), (162, 152)],
+        limbs=[[(162, 152), (186, 198)], [(186, 198), (262, 198)], [(130, 104), (100, 134), (90, 164)]],
+        props=[box(240, 164, 64, 38), arc("M 84 60 Q 56 100 76 150")], tag="SOFA"),
+    "split-jump-squat": dict(head=(160, 36), torso=[(160, 54), (160, 108)],
+        limbs=[[(160, 108), (204, 118), (206, 164)], [(160, 108), (118, 142), (78, 150)], [(160, 64), (138, 88), (150, 100)], [(160, 64), (182, 88), (170, 100)]],
+        props=[up(40, 170, 120), up(280, 170, 120)]),
+    "squat-jump": dict(head=(160, 28), torso=[(160, 46), (160, 104)],
+        limbs=[[(160, 104), (162, 146), (160, 176)], [(160, 104), (150, 146), (150, 176)], [(160, 54), (142, 22)], [(160, 54), (180, 22)]],
+        props=[up(56, 170, 110), up(264, 170, 110)]),
+    "goblet-squat": dict(head=(146, 54), torso=[(124, 150), (142, 80)],
+        limbs=[[(124, 150), (178, 138), (170, 198)], [(142, 84), (168, 112), (160, 96)]],
+        props=[weight(162, 94, 12)], tag="WEIGHT"),
+    "2-hand-kettlebell-swing": dict(head=(140, 40), torso=[(140, 60), (140, 120)],
+        limbs=[[(140, 120), (152, 160), (146, 200)], [(140, 70), (178, 76), (208, 80)]],
+        props=[weight(220, 82, 12), arc("M 190 176 Q 250 150 232 100")], tag="KETTLEBELL"),
+    "dead-bug": dict(head=(60, 184), torso=[(82, 194), (166, 194)],
+        limbs=[[(166, 194), (166, 146), (214, 146)], [(166, 194), (222, 186), (270, 174)], [(92, 192), (92, 122)], [(90, 192), (64, 136), (36, 116)]]),
+    "plank-with-shoulder-taps": dict(head=(236, 120), torso=[(205, 132), (130, 160)],
+        limbs=[[(130, 160), (62, 196)], [(205, 132), (212, 198)], [(205, 132), (232, 156), (214, 164)]],
+        props=[arc("M 226 168 Q 190 190 200 146")]),
+    "cat-cow": dict(head=(212, 150), torso=[(104, 136), (150, 106)],
+        limbs=[[(150, 106), (192, 132)], [(104, 136), (104, 198), (58, 198)], [(192, 132), (196, 198)]],
+        props=[up(150, 92, 56), up(150, 156, 190)]),
+    "bird-dog": dict(head=(214, 122), torso=[(112, 132), (190, 126)],
+        limbs=[[(112, 132), (112, 198), (66, 198)], [(112, 132), (62, 126), (30, 126)], [(190, 126), (192, 198)], [(190, 126), (252, 122)]]),
+}
+EXTRA["side-plank-right"] = EXTRA["side-plank"]
+EXTRA["side-plank-left"] = dict(EXTRA["side-plank"], flip=True)
 
 
 def main():
@@ -143,6 +219,9 @@ def main():
     for name in sorted(names):
         (out / (mat.key(name) + ".svg")).write_text(fig(**{k: v for k, v in pose[name].items() if k != "caption"}), encoding="utf-8")
         print(mat.key(name))
+    for k, kw in EXTRA.items():
+        (out / (k + ".svg")).write_text(fig(**kw), encoding="utf-8")
+        print(k)
 
 
 if __name__ == "__main__":

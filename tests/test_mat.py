@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -266,3 +268,23 @@ def test_strength_equipment_follows_vest():
     assert "Weight vest 8 kg" in mat.strength_workout(4, 8)["equipment"]
     eq = mat.strength_workout(3, 0)["equipment"]
     assert eq[0] == "Yoga mat" and not any("vest" in e.lower() for e in eq)
+
+
+def test_every_exercise_step_of_every_workout_has_a_graphic():
+    """Quality gate: no work/warm-up step may run without an exercise graphic that actually exists."""
+    img = Path(__file__).resolve().parent.parent / "img"
+    workouts = [mat.me_workout(wo) for wo in (1, 4, 14)] + [mat.core15_workout(3), mat.core15_workout(4, True)]
+    workouts += [mat.strength_workout(r, v) for r in (3, 4, 5) for v in (0, 8)] + [mat.mobility_workout(m) for m in range(1, 6)]
+    for w in workouts:
+        for s in w["steps"]:
+            if s["t"] in ("work", "warm"):
+                assert s.get("img"), (w["name"], s["label"])
+                assert (img / (s["img"] + ".svg")).exists(), (w["name"], s["label"], s["img"])
+
+
+def test_graphics_are_english_and_have_no_vest_marking():
+    for f in (Path(__file__).resolve().parent.parent / "img").glob("*.svg"):
+        txt = f.read_text(encoding="utf-8")
+        for bad in ("WESTE", "Bank", "Sofa<", "Runde", "hoch", "WAND", "ROLLE<", "Körper", "halten"):
+            assert bad not in txt, (f.name, bad)
+        assert "#ff6a1a" not in txt, f.name   # orange is not used any more (it looked like a vest)
