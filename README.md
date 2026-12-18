@@ -188,6 +188,11 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
   (read: last done and already planned WO, next ME WO). `GET /api/planned` returns such entries as `where: "mat"`, so the page
   offers "Planned today" and pairs the finished session with the planned entry.
 * **Start screen:** every workout (ME, Core 15, Strength, Mobility) first shows a "Get ready" screen with duration, equipment, warm-up and exercise list and a **Start workout** button, then a 10 s "Next: first exercise" countdown.
+* **Rests show the next exercise:** during a rest and the 10 s get-ready countdown the picture is that of the next exercise.
+* **Installable (PWA):** `/mat` has a web app manifest, icons (`server/pwa/`) and a service worker (`/sw.js`). On the iPhone use Share → *Add to Home Screen*;
+  it then opens full screen without the browser bar. The service worker keeps exercise graphics and fonts (stale-while-revalidate) and the last `/mat` page,
+  and the graphics of a workout are preloaded at its start, so a short network drop does not blank the pictures. The plan and the upload still need the network
+  (no caching of API calls). Manifest, service worker and icons are public on purpose; bump `C` in `sw.js` to invalidate the cache.
 * **Resume:** the running workout is checkpointed in the browser (`localStorage`) every ~2 s and on each step change. After a reload or a killed tab the start page offers **Resume** (opens paused, at the same step and second) or **Discard**; checkpoints older than 6 h are ignored. **Finish early and log** ends a workout at any time and goes to the note / upload screen with the real duration.
 * **Done:** note only (RPE and Feel are for runs); the upload creates a file-less WeightTraining activity in intervals.icu
   (`POST /api/mat/upload`) with the marker, so the progression continues from what you actually did.

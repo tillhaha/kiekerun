@@ -407,6 +407,28 @@ def plan(body: PlanIn):
     return {"ok": True, "event": res[0]}
 
 
+PWA_DIR = ROOT / "server" / "pwa"
+
+
+@app.get("/sw.js")
+def service_worker():
+    """Public on purpose (the browser fetches it without a page session); scope is the whole site."""
+    return FileResponse(PWA_DIR / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(PWA_DIR / "manifest.webmanifest", media_type="application/manifest+json", headers={"Cache-Control": "max-age=3600"})
+
+
+@app.get("/pwa/{name}")
+def pwa_asset(name: str):
+    f = PWA_DIR / name
+    if name not in ("icon-192.png", "icon-512.png", "apple-touch-icon.png") or not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/mat")
 def mat_page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
     gate = _page_gate(request, c)

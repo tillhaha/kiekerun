@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KiekeRun"><meta name="theme-color" content="#f4f4f0">
 <title>KiekeRun · Mat workout</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700&family=Barlow:wght@400;500;600&display=swap">
 <script>try{var t=localStorage.getItem("tc_theme");if(t==="night"||t==="volt")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -201,7 +205,9 @@ function show(i){
 document.body.classList.toggle("rest",s.t==="rest");
  $("ti").textContent=s.label;$("su").textContent=s.cue||"";$("pos").textContent=(s.t==="work"&&s.set?"Set "+s.set+" · ":"")+(i+1)+"/"+steps.length;
  const im=$("img");im.classList.add("hide");
- if(s.img){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+s.img}
+ // during a rest (and the get-ready countdown) show the NEXT exercise, so there is time to take position
+ const pic=s.img||(s.t==="rest"?(steps.slice(i+1).find(x=>x.t==="work"||x.t==="warm")||{}).img:"");
+ if(pic){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+pic}
  $("cue").textContent="";$("cue").className="cue";played=new Set();
  const n=steps[i+1];$("nx").innerHTML="<small>Next up</small>"+(n?nextName(n):"End");
  s.extra=s.extra||0;t0=performance.now();acc=0;
@@ -234,6 +240,7 @@ function save(force){if(!timer||!WK||!startedAt)return;const n=Date.now();if(!fo
 function dropCk(){try{localStorage.removeItem(CK)}catch(e){}}
 function readCk(){try{const c=JSON.parse(localStorage.getItem(CK)||"null");return c&&c.wk&&c.wk.steps&&Date.now()-c.saved<6*3600e3?c:null}catch(e){return null}}
 function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
+ [...new Set(steps.map(x=>x.img).filter(Boolean))].forEach(k=>{try{fetch("/api/mat/img/"+k,{headers:{"X-KR":"1"}}).catch(()=>{})}catch(e){}});   // fills the offline cache
  clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||(AC&&AC.state==="running"))},1500);
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
@@ -272,6 +279,7 @@ $("up").onclick=async()=>{if($("up").dataset.done)return;const b=$("up");b.disab
   b.dataset.done="1";b.textContent="Uploaded";$("upmsg").textContent="";const u=$("upok");u.textContent="Uploaded to intervals.icu";u.classList.remove("hide");window.scrollTo(0,0)}
  catch(e){$("upmsg").innerHTML="";const d=document.createElement("div");d.className="err";d.textContent="Upload failed: "+e.message;$("upmsg").appendChild(d);b.disabled=false}};
 $("again").onclick=()=>{$("done").classList.add("hide");$("pick").classList.remove("hide");location.reload()};
+try{if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>

@@ -298,3 +298,18 @@ def test_me_equipment_and_every_workout_starts_with_a_get_ready():
     for w in (mat.me_workout(2), mat.core15_workout(), mat.strength_workout(), mat.mobility_workout(2)):
         assert w["steps"][0]["t"] == "rest" and w["steps"][0]["dur"] == 10 and w["steps"][0]["label"].startswith("Next: ")
         assert w["equipment"]
+
+
+def test_pwa_files_are_public_and_the_page_links_them(make3):
+    c, _ = make3({})
+    m = c.get("/manifest.webmanifest")                      # no login needed: the browser fetches these on its own
+    assert m.status_code == 200 and m.json()["start_url"] == "/mat" and m.json()["display"] == "standalone"
+    sw = c.get("/sw.js")
+    assert sw.status_code == 200 and sw.headers["service-worker-allowed"] == "/" and "/api/mat/img/" in sw.text
+    for n in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+        r = c.get("/pwa/" + n)
+        assert r.status_code == 200 and r.content[:4] == b"\x89PNG"
+    assert c.get("/pwa/../server/app.py").status_code in (404, 422) and c.get("/pwa/sw.js").status_code == 404
+    html = (Path(__file__).resolve().parent.parent / "mat.html").read_text(encoding="utf-8")
+    for needle in ('rel="manifest"', "apple-touch-icon", "serviceWorker.register"):
+        assert needle in html
