@@ -107,3 +107,30 @@ def test_runner_log_hr_is_attached():
            "hr": [[2, 120], [3, 125], [5, 130]]}
     s = samples_from_log(log)
     assert [x.hr for x in s] == [None, None, 120, 125, 125, 130]
+
+
+def test_skipped_stretch_is_left_out_but_blocks_keep_workout_time():
+    # skipped ahead from 60 s to 300 s while paused: the app logs speed 0 there plus a gap
+    log = {"duration_s": 400, "gaps": [[60, 300]], "hr": [[10, 120], [310, 130]],
+           "events": [{"t": 0, "speed": 9, "incline": 1}, {"t": 60, "speed": 0, "incline": 1},
+                      {"t": 300, "speed": 4.8, "incline": 16}]}
+    s = samples_from_log(log)
+    assert len(s) == 160 and all(not (60 <= x.t < 300) for x in s)
+    assert s[59].t == 59 and s[60].t == 300 and s[60].speed_kmh == 4.8
+    assert {x.t: x.hr for x in s if x.hr}[310] == 130
+
+
+def test_fit_clock_has_no_hole_for_a_skipped_stretch(tmp_path):
+    log = {"duration_s": 200, "gaps": [[50, 150]],
+           "events": [{"t": 0, "speed": 6, "incline": 2}]}
+    out = tmp_path / "gap.fit"
+    write_fit(samples_from_log(log), out, start=START)
+    recs, ses = read_back(out)
+    ts = [r.timestamp for r in recs]
+    assert len(recs) == 100 and all(b - a == 1000 for a, b in zip(ts, ts[1:]))
+    assert ses.total_elapsed_time == pytest.approx(100)
+
+
+def test_log_without_gaps_is_unchanged():
+    log = {"duration_s": 30, "events": [{"t": 0, "speed": 6, "incline": 2}], "gaps": []}
+    assert [x.t for x in samples_from_log(log)] == list(range(30))

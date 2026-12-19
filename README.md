@@ -45,6 +45,12 @@ Endpoints were checked against https://intervals.icu/api/v1/docs.
 
 A treadmill run is no longer lost with the tab. While it is recorded the page saves it every 10 s, in the browser (`localStorage`, last 6 runs) and in the server database; the finished run stays there until `/api/upload` succeeded, which marks it uploaded. The plan screen lists the 3 newest under "Saved runs" (Interrupted / Not uploaded / Uploaded); a tap opens the summary with the normal upload button, also from another device if the server database is on. Status only moves forward (recording, finished, uploaded), a late autosave never overwrites a finished run. The archive is not a backup: keep uploading to intervals.icu.
 
+**Continue an interrupted run:** if the page reloads or the tab dies mid-run (the last save is also written when the page is hidden), the plan screen offers **Continue run** for up to 12 h. It opens paused at the saved second, with the same workout, fuel status and planned-workout link; Resume starts the belt again. It stays one run with one id, so there is one upload.
+
+**Auto-pause:** the timer stops by itself when the belt reports speed 0 for 3 s (stepped off, safety key, console stop) or when the treadmill connection is lost and the reconnect attempts give up. The pause starts at the moment the belt stopped or the connection dropped, not when it was noticed; heart rate and events recorded after that are dropped. If the connection comes back and the belt stands still, the run pauses instead of starting the belt under nobody. Resume (tap) starts the belt again; for 15 s after a start the belt check is off while it speeds up.
+
+**Recorded speed = belt speed:** once a second the page logs the speed and incline the treadmill reports whenever they differ from the last logged value (≥ 0.15 km/h or ≥ 0.5 %), so ramps, console changes and slow incline changes are in the FIT, not only the commanded block values.
+
 ## Coach connector (read-only MCP)
 
 Lets Claude (the coach) read everything in intervals.icu: KiekeRun uploads, Garmin runs, wellness, plan.
@@ -204,7 +210,7 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
   your own file of the same name in `$KIEKERUN_IMG_DIR` takes precedence.
 
 ### Skipping ahead in a workout
-Pause, then tap the chart to jump to that point, or use **+1 min / +5 min / Next block**. Only forward; the skipped stretch counts no distance or ascent. Press Resume: the belt gets the speed and incline of the block you landed in.
+Pause, then tap the chart to jump to that point, or use **+1 min / +5 min / Next block**. Only forward; the skipped stretch counts no distance or ascent, and it is logged as a gap (`gaps: [[from_s, to_s]]`): the upload leaves it out of the FIT instead of showing it as standing still, and the FIT clock has no hole. Press Resume: the belt gets the speed and incline of the block you landed in.
 
 ### Mobility M1-M5
 The mobility library of the training-principles doc runs on `/mat` as kind **Mobility** (M1 Hips, M2 Calves/ankles/feet, M3 Hamstrings/glutes/back,

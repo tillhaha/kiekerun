@@ -36,7 +36,9 @@ def _g(d: dict, *keys):
 def samples_from_log(log: dict) -> list[Sample]:
     """Runner log: {"duration_s": N, "events": [{"t": 0, "speed": 5.0, "incline": 10}, ...]}.
     Each event sets speed/incline from second t until the next event.
-    Optional "hr": [[t, bpm], ...] is attached as heart rate."""
+    Optional "hr": [[t, bpm], ...] is attached as heart rate.
+    Optional "gaps": [[from_s, to_s], ...] (skipped ahead while paused) are left out; the samples
+    keep their workout time t, so block statistics still line up with the plan."""
     duration = int(log["duration_s"])
     events = sorted(log["events"], key=lambda e: e["t"])
     if not events:
@@ -51,6 +53,9 @@ def samples_from_log(log: dict) -> list[Sample]:
         out.append(Sample(t, _g(cur, "speed", "speed_kmh"), _g(cur, "incline", "incline_pct")))
     if log.get("hr"):  # runner log carries [[t, bpm], ...] from the strap
         attach_hr(out, {int(t): int(b) for t, b in log["hr"]})
+    gaps = [(float(a), float(b)) for a, b in (log.get("gaps") or []) if float(b) > float(a)]
+    if gaps:  # stretches skipped while paused: not run, so not part of the activity
+        out = [s for s in out if not any(a <= s.t < b for a, b in gaps)]
     return out
 
 

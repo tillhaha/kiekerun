@@ -403,6 +403,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
         <details class="paste" id="pastebox"><summary>Paste or edit JSON</summary>
           <textarea id="json" spellcheck="false" placeholder='{"name":"…","blocks":[{"label":"…","duration":"10m","speed":8,"incline":2},{"repeat":4,"blocks":[…]}]}'></textarea>
         </details>
+        <div class="issue warn" id="resumebox" hidden><b id="resumetxt"></b><div class="export" style="margin-top:8px"><button class="pri" id="resumego">Continue run</button><button class="ghost" id="resumeno">Not now</button></div></div>
         <h2 class="lbl" id="runs-h" hidden>Saved runs</h2>
         <div class="recent" id="runs" hidden></div>
         <div class="muted" id="runs-note" hidden></div>
@@ -581,15 +582,17 @@ const BLE={dev:null,cp:null,tries:0,userDc:false,last:{},live:{},q:Promise.resol
   const d=await svc.getCharacteristic(U(0x2acd));d.addEventListener("characteristicvaluechanged",e=>this.data(e.target.value));await d.startNotifications();
   try{const t=await svc.getCharacteristic(U(0x2ada));t.addEventListener("characteristicvaluechanged",e=>this.status(e.target.value));await t.startNotifications()}catch(e){}
   $("btcon").classList.add("on")},
- lost(){this.cp=null;$("btcon").classList.remove("on");const run=!!(window.S&&S);clog("treadmill","connection lost");
+ lost(){this.cp=null;this.live.speed=null;$("btcon").classList.remove("on");const run=!!(window.S&&S);clog("treadmill","connection lost");if(run&&!S.paused&&!S.hold&&!S.lostAt)S.lostAt=Date.now();
   if(run&&!this.userDc&&this.tries<5){this.tries++;this.st("Treadmill lost, reconnecting ("+this.tries+"/5)… the belt keeps its last command.",true);
    setTimeout(async()=>{if(this.cp||!(window.S&&S)||this.userDc)return;
     try{await this.hook();clog("treadmill","reconnected (attempt "+this.tries+")");this.tries=0;this.st("Treadmill reconnected.");
      await this.regain();setTimeout(()=>this.clr(""),4000)}
     catch(e){clog("treadmill","reconnect failed: "+e.message);this.lost()}},1500*this.tries)}
-  else{if(run&&!this.userDc)clog("treadmill","gave up reconnecting");this.st("Treadmill disconnected. The belt keeps its last command: use the safety key or console to stop.",true)}},
+  else{if(run&&!this.userDc){clog("treadmill","gave up reconnecting");autoPause(S.lostAt||Date.now(),"treadmill connection lost")}this.st("Treadmill disconnected. The belt keeps its last command: use the safety key or console to stop.",true)}},
  async regain(){await this.cmd([0]);
-  if(window.S&&S&&!S.paused&&!S.hold&&!(this.live.speed>0.4)){await this.cmd([7]);const t=Date.now();while(Date.now()-t<8000&&!(this.live.speed>0.4))await new Promise(r=>setTimeout(r,200))}
+  {const t=Date.now();while(Date.now()-t<3000&&this.live.speed==null)await new Promise(r=>setTimeout(r,200))}
+  if(window.S&&S&&!S.paused&&!S.hold&&!(this.live.speed>0.4)){autoPause(S.lostAt||Date.now(),"belt stopped while disconnected");S.lostAt=0;return}
+  if(window.S&&S)S.lostAt=0;
   if(window.S&&S&&this.on()&&!S.paused)await this.set(S.speed,S.incline)},
  resp(v){if(v.getUint8(0)!==0x80)return;const op=v.getUint8(1),res=v.getUint8(2);if(this.wait&&this.wait.op===op){this.wait.ok(res)}},
  cmd(bytes,retry=true){const op=bytes[0],seq=this.last[op]=(this.last[op]||0)+1;
@@ -852,7 +855,7 @@ function persistRun(log,status){const id=rid(log),a=locRead(),old=a.find(r=>r.id
  if(RUNS_SRV&&status!=="uploaded"){svPend={log,status};if(!svBusy)svFlush()}}
 async function svFlush(){while(svPend){const p=svPend;svPend=null;svBusy=true;try{await API("/api/runs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)})}catch(e){}svBusy=false}}
 function markUploaded(log){if(!log)return;const id=rid(log);locWrite(locRead().map(r=>r.id===id?{...r,status:"uploaded"}:r))}
-async function refreshRuns(){let srv=[],persist=true;
+async function refreshRuns(){renderResume();let srv=[],persist=true;
  try{const d=await API("/api/runs?limit=8");RUNS_SRV=!!d.enabled;persist=d.persistent!==false;srv=d.runs||[]}catch(e){RUNS_SRV=false}
  const m=new Map();
  locRead().forEach(r=>m.set(r.id,{id:r.id,name:r.log.name,started_at:r.log.started_at,duration_s:r.log.duration_s||0,status:r.status}));
@@ -896,18 +899,39 @@ function startRun(){if(!(W&&W.free)){try{localStorage.setItem("tc_json",$("json"
  FB={rpe:null,feel:null,note:"",carbs:[]};LAST_LOG=null;$("fbnote").value="";renderFB();
  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}
  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(e){}
- S={hr:[],t0:Date.now(),started:new Date().toISOString(),pausedMs:0,paused:false,skip:0,idx:-1,events:[],alerted:-1,fz:FUEL.map(f=>({...f,st:0})),fa:-1,fp:-1,fl:0,lead:+$("lead").value||10,speed:B[0].speed,incline:B[0].incline,free:!!(W&&W.free),end:(W&&W.free)?1800:B.reduce((a,b)=>a+b.dur,0)};
+ S={hr:[],t0:Date.now(),resAt:Date.now(),started:new Date().toISOString(),pausedMs:0,paused:false,skip:0,gaps:[],idx:-1,events:[],alerted:-1,fz:FUEL.map(f=>({...f,st:0})),fa:-1,fp:-1,fl:0,lead:+$("lead").value||10,speed:B[0].speed,incline:B[0].incline,free:!!(W&&W.free),end:(W&&W.free)?1800:B.reduce((a,b)=>a+b.dur,0)};
+ runScreen();
+ BLE.live={};
+ if(BLE.on()){S.hold=true;$("banner").className="banner soon";$("banner").textContent="Starting treadmill…";
+  BLE.begin(B[0].speed,B[0].incline).then(()=>{
+   if(S){S.t0=S.resAt=Date.now();S.pausedMs=0;S.skip=0;S.gaps=[];S.hold=false;S.grace=Date.now()+15000;S.events=[];S.hr=[];S.idx=-1;S.alerted=-1;S.fz.forEach(f=>f.st=0);S.fa=S.fp=-1;beep(1,660)}})}
+ beep(1,660);tick=setInterval(loop,200);clearInterval(hrt);hrt=setInterval(hrLoop,1000);hrLoop();loop()}
+function runScreen(){
  S.tg=S.free?null:tgtOf(W,B);$("dtgt").innerHTML=S.tg?"target "+S.tg.km.toFixed(1):"&nbsp;";$("vtgt").innerHTML=S.tg?"target +"+Math.round(S.tg.up):"&nbsp;";
  $("lrem").textContent=S.free?"Avg speed":"Remaining";$("urem").textContent=S.free?"km/h":"workout";
  if(FUEL.length)fuelTick(0);else{$("fuelcard").className="nextcard fuelcard idle";$("fxt").textContent="Fuel";$("fxl").textContent="no plan";$("fxv").textContent=""}
  loadZones().then(ok=>ok&&renderRunChart());
  show("run");$("seek").hidden=true;$("pause").textContent="Pause";$("stop").disabled=true;$("stop").className="ghost";
- renderRunChart();
- BLE.live={};
- if(BLE.on()){S.hold=true;$("banner").className="banner soon";$("banner").textContent="Starting treadmill…";
-  BLE.begin(B[0].speed,B[0].incline).then(()=>{
-   if(S){S.t0=Date.now();S.pausedMs=0;S.skip=0;S.hold=false;S.events=[];S.hr=[];S.idx=-1;S.alerted=-1;S.fz.forEach(f=>f.st=0);S.fa=S.fp=-1;beep(1,660)}})}
- beep(1,660);tick=setInterval(loop,200);clearInterval(hrt);hrt=setInterval(hrLoop,1000);hrLoop();loop()}
+ renderRunChart()}
+// ---- continue an interrupted run (page reload, crash, closed tab): same run id, one upload
+function resumable(){const now=Date.now();return locRead().find(r=>r.status==="recording"&&r.log&&r.log.workout&&(r.log.duration_s||0)>=30&&now-(r.t||0)<12*3600e3&&r.id!==RESUME_NO)}
+var RESUME_NO=null;
+function renderResume(){const r=S?null:resumable(),box=$("resumebox");box.hidden=!r;if(!r)return;
+ $("resumetxt").textContent=(r.log.name||"Run")+" was interrupted at "+fmt(r.log.duration_s)+". Connect treadmill and strap, then continue: same run, one upload.";
+ $("resumego").onclick=()=>resumeRun(r.log);$("resumeno").onclick=()=>{RESUME_NO=r.id;box.hidden=true}}
+function resumeRun(log){if(S)return;const e=Math.round(log.duration_s||0);
+ W=log.workout;try{B=W.free?[{label:"Free run",t0:0,dur:86400,speed:3,incline:0}]:flat(W);if(!B.length)throw Error("no blocks")}catch(x){alert("This run cannot be continued.");return}
+ const dur=B.reduce((a,b)=>a+b.dur,0);try{FUEL=W.free?[]:fuelOf(W,dur)}catch(x){FUEL=[]}
+ PLANNED=log.planned??null;FB={rpe:null,feel:null,note:"",carbs:[],...(log.feedback||{})};$("fbnote").value=FB.note||"";LAST_LOG=null;renderFB();
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(x){AC=null}
+ try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>wl=l).catch(()=>{})}catch(x){}
+ const now=Date.now(),st=Array.isArray(log.fuel_st)?log.fuel_st:[];
+ S={hr:(log.hr||[]).filter(x=>x[0]<=e),t0:now,resAt:now,started:log.started_at,pausedMs:0,paused:true,pauseAt:now,auto:true,skip:e,gaps:Array.isArray(log.gaps)?log.gaps:[],idx:-1,events:(log.events||[]).filter(x=>x.t<=e),alerted:-1,
+  fz:FUEL.map((f,k)=>({...f,st:st[k]??(f.at<e?2:0)})),fa:-1,fp:-1,fl:0,lead:+$("lead").value||10,free:!!W.free,end:W.free?Math.max(1800,Math.ceil((e+300)/300)*300):dur};
+ const i=curIdx(e);S.idx=i;S.alerted=i;setBlockVals(i);
+ clog("run","continued after interruption at "+fmt(e));runScreen();
+ tick=setInterval(loop,200);clearInterval(hrt);hrt=setInterval(hrLoop,1000);hrLoop();loop(true);
+ pauseUI("INTERRUPTED at "+fmt(e)+" · get on the belt and tap Resume: the treadmill starts again")}
 function loop(force){if(!S||(S.paused&&!force)||S.hold)return;const e=elapsed();if(S.free)S.end=Math.max(1800,Math.ceil((e+300)/300)*300);else if(e>=S.end){finish(false);return}
  const i=curIdx(e),b=B[i],nb=B[i+1],rem=b.t0+b.dur-e;
  if(i!==S.idx){S.idx=i;setBlockVals(i);logEv();S.resent=false;S.mis=0;if(i>0)BLE.send(S.speed,S.incline);if(i>0){beep(4,1319,.2,.7,"square");vib([300,100,300]);say(`Now ${b.speed} kilometres per hour, incline ${b.incline} percent`);S.nowUntil=Date.now()+6000}}
@@ -921,6 +945,7 @@ function loop(force){if(!S||(S.paused&&!force)||S.hold)return;const e=elapsed();
  const lv=BLE.cp&&BLE.on();const sv=lv&&BLE.live.speed!=null?BLE.live.speed:S.speed;$("vs").textContent=sv.toFixed(1);$("vp").textContent=pace(sv);$("vi").textContent=(lv&&BLE.live.incline!=null?BLE.live.incline:S.incline).toFixed(0);
  $("ps").textContent=`target ${S.speed.toFixed(1)}`;$("pp").textContent=`target ${pace(S.speed)}`;$("pi").textContent=`target ${S.incline.toFixed(0)}`;
  if(BLE.on()&&BLE.live.speed!=null){if(Math.abs(BLE.live.speed-S.speed)>0.3){S.mis=S.mis||Date.now();if(Date.now()-S.mis>8000&&!S.resent){S.resent=true;BLE.send(S.speed,S.incline)}}else{S.mis=0;S.resent=false}}
+ if(BLE.on()&&BLE.live.speed!=null&&S.speed>=1&&Date.now()>(S.grace||0)){if(BLE.live.speed<0.5){S.z0=S.z0||Date.now();if(Date.now()-S.z0>3000){autoPause(S.z0,"belt stopped");return}}else S.z0=0}
  $("nxl").textContent=nb?nb.label:"finish";$("nxv").textContent=nb?`${nb.speed} km/h · ${nb.incline}% · ${fmt(nb.dur)}`:"";
  fuelTick(e);
  $("prog").style.width=(e/S.end*100)+"%";$("el").textContent=fmt(e);$("eltot").textContent="of "+fmt(S.end);$("rem").textContent=fmt(S.end-e);
@@ -955,6 +980,8 @@ function hrChip(b){const c=$("hrz");if(!ZN||b==null){c.hidden=true;return}
 function hrLoop(){if(!S)return;const b=hrNow();$("hrv").textContent=b??"–";hrChip(b);
  if(HR.want&&HR.dev&&HR.dev.gatt.connected&&!S.hold&&!S.paused){if(b==null){S.hrGap=(S.hrGap||0)+1;if(S.hrGap===10)BLE.st("No heart-rate signal from the strap.",true,"hrgap")}else{if(S.hrGap>=10)BLE.clr("hrgap");S.hrGap=0}}
  if(b!=null&&!S.paused&&!S.hold){const t=Math.round(elapsed()),l=S.hr[S.hr.length-1];if(!l||l[0]!==t){S.hr.push([t,b])}}
+ if(BLE.on()&&!S.paused&&!S.hold&&BLE.live.speed!=null&&BLE.live.speed>=0.5){const L=S.events[S.events.length-1],sp=Math.round(BLE.live.speed*10)/10,inc=BLE.live.incline!=null?Math.round(BLE.live.incline*10)/10:(L?L.incline:S.incline);
+  if(!L||Math.abs(sp-L.speed)>=0.15||Math.abs(inc-L.incline)>=0.5)S.events.push({t:Math.round(elapsed()*10)/10,speed:sp,incline:inc})}
  if(!S.hold&&Date.now()-(S.sv||0)>10000){S.sv=Date.now();persistRun(mkLog(Math.min(elapsed(),S.end)),"recording")}}
 function distOf(ev,end){let km=0;for(let k=0;k<ev.length;k++){const t1=k+1<ev.length?ev[k+1].t:end;km+=ev[k].speed*Math.max(0,t1-ev[k].t)/3600}return km}
 function vertOf(ev,end){let up=0;for(let k=0;k<ev.length;k++){const t1=k+1<ev.length?ev[k+1].t:end,dt=Math.max(0,t1-ev[k].t);if(ev[k].incline>0)up+=rise(ev[k].speed*dt/3600,ev[k].incline)}return up}
@@ -968,17 +995,27 @@ document.querySelectorAll("[data-a]").forEach(btn=>{
  btn.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();step(sg*d)}}});
 // ---- fast-forward (while paused): jump to a later point; the skipped stretch counts no distance
 function seekTo(T){if(!S||!S.paused||S.free)return;const e=elapsed();T=Math.min(S.end-1,T);if(!(T>e+1))return;
- S.events.push({t:Math.round(e*10)/10,speed:0,incline:S.incline});S.skip+=T-e;
+ S.events.push({t:Math.round(e*10)/10,speed:0,incline:S.incline});(S.gaps=S.gaps||[]).push([Math.round(e*10)/10,Math.round(T*10)/10]);S.skip+=T-e;
  const i=curIdx(T);S.idx=i;S.alerted=i;setBlockVals(i);logEv();clog("run","skipped ahead to "+fmt(T));
  loop(true);renderRunChart();$("banner").className="banner soon pz";$("banner").textContent="SKIPPED to "+fmt(T)+" — press Resume"}
 document.querySelectorAll("#seek [data-sk]").forEach(b=>b.onclick=()=>{if(!S||!S.paused)return;const e=elapsed(),k=b.dataset.sk;
  if(k==="blk"){const i=curIdx(e);if(B[i+1])seekTo(B[i+1].t0+.05)}else seekTo(e+ +k)});
 $("tl").onclick=ev=>{if(!S||!S.paused||S.free)return;const pl=$("tl").querySelector(".plot");if(!pl)return;const r=pl.getBoundingClientRect();
  seekTo(Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*S.end)};
-$("pause").onclick=()=>{if(!S)return;if(S.paused){S.pausedMs+=Date.now()-S.pauseAt;S.paused=false;BLE.send(S.speed,S.incline);$("stop").disabled=true;$("stop").className="ghost";$("pause").textContent="Pause";$("seek").hidden=true;$("tl").parentNode.classList.remove("seekable");$("banner").className="banner";$("banner").textContent="resumed"}
- else{S.paused=true;S.pauseAt=Date.now();$("stop").disabled=false;$("stop").className="";$("pause").textContent="Resume";$("seek").hidden=!!S.free;$("tl").parentNode.classList.toggle("seekable",!S.free);$("banner").className="banner soon pz";$("banner").textContent="PAUSED — timer stopped, belt keeps running"}};
+function pauseUI(msg){$("stop").disabled=false;$("stop").className="";$("pause").textContent="Resume";$("seek").hidden=!!S.free;$("tl").parentNode.classList.toggle("seekable",!S.free);$("banner").className="banner soon pz";$("banner").textContent=msg}
+function doResume(){S.pausedMs+=Date.now()-S.pauseAt;S.paused=false;S.resAt=Date.now();S.z0=0;S.lostAt=0;S.grace=Date.now()+15000;
+ if(S.auto){S.auto=false;BLE.resume(S.speed,S.incline)}else BLE.send(S.speed,S.incline);logEv();clog("run","resumed");
+ $("stop").disabled=true;$("stop").className="ghost";$("pause").textContent="Pause";$("seek").hidden=true;$("tl").parentNode.classList.remove("seekable");$("banner").className="banner";$("banner").textContent="resumed"}
+// timer stops when the belt stops or the treadmill is gone; the pause starts where the belt stopped (not when it was noticed)
+function autoPause(at,why){if(!S||S.paused||S.hold)return;S.paused=true;S.auto=true;S.pauseAt=Math.min(Date.now(),Math.max(at||Date.now(),S.resAt||S.t0));
+ const e=elapsed();S.hr=S.hr.filter(x=>x[0]<=e);S.events=S.events.filter(x=>x.t<=e);
+ clog("run","auto-paused: "+why);beep(3,523,.25,.6);vib([400,200,400]);say("Paused, "+why);
+ loop(true);pauseUI("AUTO-PAUSED · "+why+" · tap Resume when you are back on the belt");persistRun(mkLog(Math.min(e,S.end)),"recording")}
+$("pause").onclick=()=>{if(!S||S.hold)return;if(S.paused){doResume();return}
+ S.paused=true;S.auto=false;S.pauseAt=Date.now();clog("run","paused");pauseUI("PAUSED — timer stopped, belt keeps running");persistRun(mkLog(Math.min(elapsed(),S.end)),"recording")};
+window.addEventListener("pagehide",()=>{if(window.S&&S&&!S.hold)persistRun(mkLog(Math.min(elapsed(),S.end)),"recording")});
 $("stop").onclick=()=>S&&finish(true);
-function mkLog(e){const o=fbOut(),l={version:1,name:W.name||"Treadmill workout",started_at:S.started,duration_s:Math.round(e),events:S.events,hr:S.hr,blocks:S.free?[{label:"Free run",t0:0,dur:Math.max(1,Math.round(e))}]:B.map(b=>({label:b.label,t0:b.t0,dur:b.dur})),conn:CONN.filter(c=>c.at>=S.started),machine:{distance_m:BLE.live.dist,ascent_m:BLE.live.asc,descent_m:BLE.live.desc},workout:W};if(Object.keys(o).length)l.feedback=o;return l}
+function mkLog(e){const o=fbOut(),l={version:1,name:W.name||"Treadmill workout",started_at:S.started,duration_s:Math.round(e),events:S.events,hr:S.hr,blocks:S.free?[{label:"Free run",t0:0,dur:Math.max(1,Math.round(e))}]:B.map(b=>({label:b.label,t0:b.t0,dur:b.dur})),conn:CONN.filter(c=>c.at>=S.started),gaps:S.gaps||[],planned:PLANNED,fuel_st:(S.fz||[]).map(f=>f.st),machine:{distance_m:BLE.live.dist,ascent_m:BLE.live.asc,descent_m:BLE.live.desc},workout:W};if(Object.keys(o).length)l.feedback=o;return l}
 function finish(early){const e=Math.min(elapsed(),S.end);clearInterval(tick);clearInterval(hrt);BLE.clr("hrgap");BLE.stop();try{wl&&wl.release()}catch(x){}
  if(!early)beep(4,1319);vib([500,150,500]);
  const log=mkLog(e);
