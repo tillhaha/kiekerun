@@ -52,11 +52,11 @@ def write_fit(samples: list[Sample], path, start: datetime | None = None,
     builder.add(ev)
 
     dist = 0.0
-    for s, alt in zip(samples, alts):
+    for i, (s, alt) in enumerate(zip(samples, alts)):
         v = s.speed_kmh / 3.6
         dist += v
         rec = RecordMessage()
-        rec.timestamp = t0 + (s.t + 1) * 1000
+        rec.timestamp = t0 + (i + 1) * 1000  # by position: skipped stretches leave no hole in the clock
         rec.distance = dist
         rec.enhanced_speed = v
         rec.enhanced_altitude = alt
