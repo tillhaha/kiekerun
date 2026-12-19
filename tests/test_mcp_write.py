@@ -181,13 +181,16 @@ def test_delete_only_own_future_workouts(mk):
         {"id": 3, "category": "RACE_A", "external_id": "coach-2026-10-30-r", "name": "race", "start_date_local": "2026-10-30T00:00:00"},
         {"id": 4, "category": "WORKOUT", "external_id": None, "name": "manual", "start_date_local": "2026-10-22T00:00:00"},
         {"id": 5, "category": "WORKOUT", "external_id": "coach-2026-10-10-old", "name": "old", "start_date_local": "2026-10-10T00:00:00"},
+        {"id": 6, "category": "WORKOUT", "external_id": "mat-2026-10-23-core-15", "name": "Core 15", "start_date_local": "2026-10-23T00:00:00"},
+        {"id": 7, "category": "WORKOUT", "external_id": "matx-2026-10-23-other", "name": "other app", "start_date_local": "2026-10-23T00:00:00"},
     ]
     c, cal = mk(events)
     assert call(c, "delete_planned_workout", {"event_id": 1})["data"]["deleted"] is True
     assert call(c, "delete_planned_workout", {"event_id": 2})["data"]["deleted"] is True
-    for eid in (3, 4, 5, 99):
+    assert call(c, "delete_planned_workout", {"event_id": 6})["data"]["deleted"] is True  # save_mat_workout entry
+    for eid in (3, 4, 5, 7, 99):
         assert call(c, "delete_planned_workout", {"event_id": eid})["isError"], eid
-    assert set(cal.events) == {3, 4, 5}
+    assert set(cal.events) == {3, 4, 5, 7}
     for bad in ("1", True, -1, None):
         assert call(c, "delete_planned_workout", {"event_id": bad})["isError"]
 
