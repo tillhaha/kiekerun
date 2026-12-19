@@ -94,7 +94,7 @@ for _t in TOOLS:
 
 WORKOUT_TYPES = ("Run", "TrailRun", "VirtualRun", "Walk", "Hike", "Ride", "VirtualRide", "Swim", "WeightTraining",
                  "Workout", "Yoga", "Other")
-OWN_PREFIXES = ("tcoach-", "coach-")  # delete_planned_workout only touches entries created here
+OWN_PREFIXES = ("tcoach-", "coach-", "mat-")  # delete_planned_workout only touches entries created here (mat- = save_mat_workout)
 OWN_NOTE_PREFIX = "coach-note-"  # delete_note only touches notes created here
 MAX_AHEAD_DAYS = 400
 WRITE_RATE = RateLimiter(limit=30, window_s=3600)  # all writes together, per hour
