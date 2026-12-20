@@ -147,8 +147,11 @@ function silentLoop(){try{if(!SIL){const n=2000,b=new ArrayBuffer(44+n*2),v=new 
  const p=SIL.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function unlockAudio(){try{silentLoop();AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();
  const o=AC.createOscillator(),g=AC.createGain();g.gain.value=.0001;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.05)}catch(e){}}
-["touchend","click"].forEach(ev=>document.addEventListener(ev,()=>{if(!AC||AC.state!=="running")unlockAudio()},{passive:true}));
-document.addEventListener("visibilitychange",()=>{try{if(!document.hidden&&AC&&AC.state!=="running")AC.resume()}catch(e){}});
+// sound is only really audible when the AudioContext runs AND the silent <audio> loop plays (that loop lets Web Audio ignore the iPhone ringer switch)
+const audioOk=()=>!!AC&&AC.state==="running"&&!!SIL&&!SIL.paused;
+["touchend","click"].forEach(ev=>document.addEventListener(ev,()=>{if(!audioOk())unlockAudio()},{passive:true}));
+// iOS stops both when the screen locks or the app is left: bring them back as soon as the page is visible again
+document.addEventListener("visibilitychange",()=>{try{if(!document.hidden){if(AC&&AC.state!=="running")AC.resume();if(SIL&&timer)SIL.play().catch(()=>{})}}catch(e){}});
 function tone(f,d,v,type,delay){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
@@ -242,7 +245,7 @@ function dropCk(){try{localStorage.removeItem(CK)}catch(e){}}
 function readCk(){try{const c=JSON.parse(localStorage.getItem(CK)||"null");return c&&c.wk&&c.wk.steps&&Date.now()-c.saved<6*3600e3?c:null}catch(e){return null}}
 function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
  [...new Set(steps.map(x=>x.img).filter(Boolean))].forEach(k=>{try{fetch("/api/mat/img/"+k,{headers:{"X-KR":"1"}}).catch(()=>{})}catch(e){}});   // fills the offline cache
- clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||(AC&&AC.state==="running"))},1500);
+ clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||audioOk())},1500);
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick();save()},100);
