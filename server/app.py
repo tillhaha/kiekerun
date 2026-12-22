@@ -387,6 +387,105 @@ def planned(date: str | None = None):
     return {"date": day, "items": out}
 
 
+RUN_TYPES = ("Run", "VirtualRun", "TrailRun")
+
+
+def _week_item(e: dict) -> dict:
+    """One planned calendar entry for the week view, without building the workout (that happens on Start)."""
+    desc, name = (e.get("description") or "").strip(), e.get("name") or "Workout"
+    mk = matmod.parse_marker(desc)
+    it = {"event_id": e.get("id"), "date": (e.get("start_date_local") or "")[:10], "name": name, "type": e.get("type"),
+          "min": round(e["moving_time"] / 60) if e.get("moving_time") else None, "description": desc,
+          "done": bool(e.get("paired_activity_id")), "treadmill": False}
+    if mk or matmod.parse_loose_mobility(name, desc):
+        it["where"] = "mat"
+        it["kind"] = mk[0] if mk else "mobility"
+    elif "incline" in desc:
+        it["where"], it["treadmill"] = "treadmill", True
+    elif e.get("type") in RUN_TYPES:
+        it["where"], it["treadmill"] = "outdoor", bool(is_outdoor_text(desc))
+    else:
+        it["where"] = "watch"
+    return it
+
+
+def _parse_day(text: str) -> datetime:
+    try:
+        return datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(422, "date must be YYYY-MM-DD")
+
+
+@app.get("/api/week", dependencies=[Depends(require_login)])
+def week(date: str | None = None):
+    """Monday to Sunday around a day: planned workouts with their status, plus activities that were not planned."""
+    today = today_local()
+    d = _parse_day(date or today)
+    mon = d - timedelta(days=d.weekday())
+    keys = [(mon + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)]
+    cl = client()
+    events = _intervals_call(cl.list_events, keys[0], keys[6])
+    acts = _intervals_call(cl.list_activities, keys[0], min(keys[6], today)) if keys[0] <= today else []
+    items = [_week_item(e) for e in events if (e.get("category") or "WORKOUT") == "WORKOUT"]
+    ids, paired = {i["event_id"] for i in items}, {a.get("paired_event_id"): a for a in acts if a.get("paired_event_id")}
+    for it in items:
+        it["done"] = it["done"] or it["event_id"] in paired
+    # a mat session logged without pairing still counts for the open entry of that day with the same content
+    for a in acts:
+        amk = matmod.parse_marker(a.get("description"))
+        if amk and a.get("paired_event_id") not in ids:
+            for it in items:
+                mk = matmod.parse_marker(it["description"])
+                if (not it["done"] and mk and mk[0] == amk[0] and it["date"] == (a.get("start_date_local") or "")[:10]
+                        and all(mk[1].get(k) == amk[1].get(k) for k in ("wo", "m"))):
+                    it["done"] = True
+                    a["_matched"] = True
+                    break
+    days = [{"date": k, "items": [i for i in items if i["date"] == k]} for k in keys]
+    rank = {"treadmill": 0, "outdoor": 0, "watch": 1, "mat": 2}
+    for day in days:
+        day["items"].sort(key=lambda i: (i["done"], rank[i["where"]], i.get("kind") == "mobility", i["event_id"] or 0))
+        day["extra"] = [{"name": a.get("name") or a.get("type") or "Activity", "type": a.get("type"),
+                         "min": round(a["moving_time"] / 60) if a.get("moving_time") else None,
+                         "km": round(a["distance"] / 1000, 1) if a.get("distance") else None}
+                        for a in acts if (a.get("start_date_local") or "")[:10] == day["date"]
+                        and a.get("paired_event_id") not in ids and not a.get("_matched")]
+    return {"today": today, "start": keys[0], "days": days, "total": len(items), "done": sum(i["done"] for i in items)}
+
+
+class MoveIn(BaseModel):
+    date: str
+
+
+@app.post("/api/planned/{event_id}/move", dependencies=[Depends(require_login)])
+def move_planned(event_id: int, body: MoveIn):
+    """Put an open planned workout on another day (today up to 60 days ahead). Only the date changes."""
+    to, today = _parse_day(body.date), _parse_day(today_local())
+    if not today <= to <= today + timedelta(days=60):
+        raise HTTPException(422, "a workout can be moved to today or up to 60 days ahead")
+    cl = client()
+    e = _intervals_call(cl.get_event, event_id)
+    if (e.get("category") or "WORKOUT") != "WORKOUT":
+        raise HTTPException(422, "only planned workouts can be moved")
+    if e.get("paired_activity_id"):
+        raise HTTPException(409, "this workout is already done")
+    start = e.get("start_date_local") or ""
+    old = _parse_day(start[:10])
+    if old == to:
+        return {"ok": True, "event_id": event_id, "from": body.date, "date": body.date}
+
+    def shift(v: str) -> str:
+        return (_parse_day(v[:10]) + (to - old)).strftime("%Y-%m-%d") + v[10:]
+    fields = {"start_date_local": shift(start)}
+    if e.get("end_date_local"):
+        fields["end_date_local"] = shift(e["end_date_local"])
+    res = _intervals_call(cl.update_event, event_id, fields) or {}
+    lost = {k: e[k] for k in ("name", "description") if e.get(k) and res and res.get(k) != e[k]}
+    if lost:  # never let a move change the workout itself
+        _intervals_call(cl.update_event, event_id, {**fields, **lost})
+    return {"ok": True, "event_id": event_id, "from": start[:10], "date": body.date}
+
+
 class PlanIn(BaseModel):
     workout: dict
     date: str

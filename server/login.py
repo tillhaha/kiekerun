@@ -51,7 +51,8 @@ PAGE = """<!doctype html>
 <script>try{var t=localStorage.getItem("tc_theme");if(t==="night"||t==="volt")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root,[data-theme="volt"]{--bg:#f4f4f0;--surface:#fff;--surface-2:#e9e9e3;--line:#d9d9d2;--ink:#0b0b0b;--muted:#64645f;--hl:#00d4ff;--alert-ink:#a83300;color-scheme:light}
-[data-theme="night"]{--bg:#0a0b0d;--surface:#121418;--surface-2:#1b1e23;--line:#2a2e35;--ink:#f2f3f5;--muted:#8a919c;--hl:#00d4ff;--alert-ink:#ff8a4a;color-scheme:dark}
+[data-theme="night"]{--bg:#13151f;--surface:#1b1e2c;--surface-2:#252940;--line:#2f3450;--ink:#e8eaf6;--muted:#939ab8;--hl:#93a7ff;--alert-ink:#ffb07e;color-scheme:dark}
+[data-theme="night"] button{background:#93a7ff;color:#10122a}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px}
 form{width:100%;max-width:420px;margin-top:8vh;background:var(--surface);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px;align-self:flex-start}

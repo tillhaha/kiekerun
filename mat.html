@@ -20,7 +20,16 @@ html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.4 var(--ft);padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 .wrap{width:100%;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.top b{font:700 24px var(--fd);letter-spacing:.04em;font-style:italic}.top a{color:var(--muted);font-size:14px}
+.top b{font:700 24px var(--fd);letter-spacing:.04em;font-style:italic}.nav{display:flex;gap:6px}
+.nav a{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:8px;color:var(--muted);font:600 17px var(--fd);letter-spacing:.04em;text-decoration:none}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.nav .on{color:var(--ink);background:var(--surface-2)}[data-theme="night"] .nav .on{color:var(--hl)}
+@media (max-width:900px){
+ body:not(.running){padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ .nav{position:fixed;z-index:6;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+ .nav a{height:58px;padding:0;flex-direction:column;justify-content:center;gap:3px;font-size:16px}
+ [data-theme="night"] .nav .on{background:transparent}
+}
 h2{font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .card{background:var(--surface);border-radius:var(--r);padding:14px 16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -60,7 +69,12 @@ body.running .top{display:none}
 </head>
 <body>
 <div class="wrap">
- <div class="top" id="top"><b>KiekeRun · Mat</b><a href="/">← Treadmill</a></div>
+ <div class="top" id="top"><b>KiekeRun · Mat</b><nav class="nav" aria-label="Main">
+  <a href="/#week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Week</a>
+  <a href="/#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg>Run</a>
+  <a href="/mat" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg>Mat</a>
+  <a href="/#history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8 8 0 00-6.5 3.3M5 3v4.5h4.5M12 8v4.5l3 2"/></svg>History</a>
+ </nav></div>
 
  <!-- 1 · choose -->
  <div id="pick" class="wrap" style="gap:12px">
@@ -127,7 +141,7 @@ body.running .top{display:none}
    <div class="mut small" id="upmsg" style="margin:8px 0"></div>
    <div class="row"><button class="big pri" id="up" disabled>Upload to intervals.icu</button></div>
   </div>
-  <button id="again" class="big">Back to start</button>
+  <button id="again" class="big">Back to the week</button>
  </div>
 </div>
 
@@ -193,8 +207,11 @@ setTimeout(()=>{const ck=readCk();if(!ck)return;$("resume").classList.remove("hi
  try{const d=await API("/api/planned"),all=d.items.filter(i=>i.mat),m=all.filter(i=>!i.done),box=$("today");box.innerHTML="";
   if(!m.length&&all.length)box.innerHTML='<span class="mut">All planned mat workouts for today are done. Pick another one below if you like.</span>';else if(!m.length)box.innerHTML='<span class="mut">No mat workout planned for today. Pick one below'+(PROG&&PROG.me.next_wo?" (next ME: WO "+PROG.me.next_wo+").":".")+'</span>';
   m.forEach(it=>{const b=document.createElement("button");b.className="item";b.innerHTML="<b></b>";b.firstChild.textContent=it.mat.name;b.onclick=()=>{pickPlanned(it);[...box.children].forEach(x=>x.classList&&x.classList.remove("sel"));b.classList.add("sel")};box.appendChild(b)});
-  const want=new URLSearchParams(location.search).get("pick"),k=m.length===1?0:m.findIndex(i=>i.mat.name===want);   // ?pick= comes from the treadmill page
+  // ?e=<event id>&pick=<name> comes from the week: open that session's "Get ready" screen right away
+  const Q=new URLSearchParams(location.search),want=Q.get("pick"),eid=+Q.get("e");let w=m.findIndex(i=>eid&&i.event_id===eid);if(w<0&&want)w=m.findIndex(i=>i.mat.name===want);
+  const k=w>=0?w:m.length===1?0:-1;
   if(k>=0){pickPlanned(m[k]);box.children[k].classList.add("sel")}
+  if(want||eid){try{history.replaceState(null,"","/mat")}catch(e){}if(w>=0&&$("run").classList.contains("hide"))$("go").click()}
  }catch(e){$("today").innerHTML='<span class="mut">intervals.icu: '+e.message+'</span>'}
 })();
 
@@ -303,7 +320,7 @@ $("up").onclick=async()=>{if($("up").dataset.done)return;const b=$("up");b.disab
   b.dataset.done="1";b.textContent="Uploaded";$("upmsg").textContent="";const u=$("upok");u.textContent="Uploaded to intervals.icu";u.classList.remove("hide");window.scrollTo(0,0)}
  catch(e){$("upmsg").innerHTML="";const d=document.createElement("div");d.className="err";d.textContent="Upload failed: "+e.message+". The workout is saved on this device, you can also upload it later from the start page.";$("upmsg").appendChild(d);b.disabled=false}};
 $("note").oninput=()=>{if(BODY&&!$("up").dataset.done){BODY.feedback.note=$("note").value.trim();pendPut({name:WK.name,body:BODY})}};
-$("again").onclick=()=>{$("done").classList.add("hide");$("pick").classList.remove("hide");location.reload()};
+$("again").onclick=()=>{$("done").classList.add("hide");location.href="/#week"};
 try{if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{})}catch(e){}
 </script>
 </body>

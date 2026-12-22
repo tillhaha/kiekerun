@@ -1,11 +1,10 @@
 {
-  "name": "KiekeRun Mat",
+  "name": "KiekeRun",
   "short_name": "KiekeRun",
-  "description": "Muscular endurance, core, strength and mobility workouts",
-  "start_url": "/mat",
+  "description": "Training week, treadmill runs and mat workouts",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#f4f4f0",
   "theme_color": "#f4f4f0",
   "icons": [

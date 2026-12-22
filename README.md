@@ -31,6 +31,8 @@ Build pack **Dockerfile**, port **8000**. Environment variables:
 | `GET /api/health` | connection test: reaches intervals.icu with the configured key |
 | `GET /api/planned?date=YYYY-MM-DD` | planned workouts of a day as kiekerun JSON (default today) |
 | `POST /api/planned` `{workout, date}` | create/update a planned workout (matched by `external_id`) |
+| `GET /api/week?date=YYYY-MM-DD` | the week around a day: planned workouts with status, plus activities that were not planned |
+| `POST /api/planned/<id>/move` `{date}` | put an open planned workout on another day (today to 60 days ahead) |
 | `GET /api/zones` | Run HR zones from intervals.icu (5 upper limits in bpm) for the zone chip on the run screen |
 | `POST /api/upload` `{log, paired_event_id?}` | runner log -> FIT (elevation, HR, calorie estimate) -> intervals.icu activity; then RPE, feel, carbs and a description (note + vertical speed per block) are set on it |
 
@@ -41,11 +43,20 @@ Build pack **Dockerfile**, port **8000**. Environment variables:
 Endpoints were checked against https://intervals.icu/api/v1/docs.
 
 ## Run archive
-**Free run:** the plan screen has a "Free run" button. No plan is loaded; the treadmill starts at 3.0 km/h / 0 % and you steer with the big speed and incline buttons (speed 1-22 km/h, incline -6..40 %). The run screen shows average speed and average HR instead of remaining time; the run is recorded, saved and uploaded like any other.
+**Pages:** *Week* (start page) · *Run* (load a treadmill workout, free run, examples, JSON) · *Mat* · *History* (runs recorded with this app).
 
-A treadmill run is no longer lost with the tab. While it is recorded the page saves it every 10 s, in the browser (`localStorage`, last 6 runs) and in the server database; the finished run stays there until `/api/upload` succeeded, which marks it uploaded. The plan screen lists the 3 newest under "Saved runs" (Interrupted / Not uploaded / Uploaded); a tap opens the summary with the normal upload button, also from another device if the server database is on. Status only moves forward (recording, finished, uploaded), a late autosave never overwrites a finished run. The archive is not a backup: keep uploading to intervals.icu.
+**Week:** Monday to Sunday from intervals.icu with done / open per day (`GET /api/week`). Today's mat and treadmill sessions have **Start** (it opens the "Get ready"
+screen or the run preview; the belt only moves after *Start workout*). Outdoor runs are done on the watch; tap one for its description, or to run it on the treadmill
+instead. Open sessions can be **moved** to today or one of the next days, with Undo (`POST /api/planned/<event id>/move`; only the date changes in intervals.icu).
 
-**Continue an interrupted run:** if the page reloads or the tab dies mid-run (the last save is also written when the page is hidden), the plan screen offers **Continue run** for up to 12 h. It opens paused at the saved second, with the same workout, fuel status and planned-workout link; Resume starts the belt again. It stays one run with one id, so there is one upload.
+**Run screen (heart rate first):** heart rate with the zone named in the block label (`Z2 …`), its curve over the target zones with the incline profile behind it (speed
+profile for flat workouts), time left in the block, speed and incline. **Hold to finish** (1.2 s) ends a run; while paused one tap on *Finish* is enough.
+
+**Free run:** the Run page has a "Free run" button. No plan is loaded; the treadmill starts at 3.0 km/h / 0 % and you steer with the big speed and incline buttons (speed 1-22 km/h, incline -6..40 %). The run screen shows average speed and average HR instead of remaining time; the run is recorded, saved and uploaded like any other.
+
+A treadmill run is no longer lost with the tab. While it is recorded the page saves it every 10 s, in the browser (`localStorage`, last 6 runs) and in the server database; the finished run stays there until `/api/upload` succeeded, which marks it uploaded. The History page lists them (Interrupted / Not uploaded / Uploaded); a tap opens the summary with the normal upload button, also from another device if the server database is on. Status only moves forward (recording, finished, uploaded), a late autosave never overwrites a finished run. The archive is not a backup: keep uploading to intervals.icu.
+
+**Continue an interrupted run:** if the page reloads or the tab dies mid-run (the last save is also written when the page is hidden), the week page offers **Continue run** for up to 12 h. It opens paused at the saved second, with the same workout, fuel status and planned-workout link; Resume starts the belt again. It stays one run with one id, so there is one upload.
 
 **Auto-pause:** the timer stops by itself when the belt reports speed 0 for 3 s (stepped off, safety key, console stop) or when the treadmill connection is lost and the reconnect attempts give up. The pause starts at the moment the belt stopped or the connection dropped, not when it was noticed; heart rate and events recorded after that are dropped. If the connection comes back and the belt stands still, the run pauses instead of starting the belt under nobody. Resume (tap) starts the belt again; for 15 s after a start the belt check is off while it speeds up.
 
@@ -198,7 +209,7 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
   lists it under "Not uploaded yet" with **Upload** / **Discard**. A retry is safe: the server looks for the same `external_id` first and does not create it twice.
 * **From the treadmill page:** "Today's workout" also lists mat sessions and opens `/mat?pick=<name>` with that session preselected (directly, if it is the only entry of the day).
 * **Rests show the next exercise:** during a rest and the 10 s get-ready countdown the picture is that of the next exercise.
-* **Installable (PWA):** `/mat` has a web app manifest, icons (`server/pwa/`) and a service worker (`/sw.js`). On the iPhone use Share → *Add to Home Screen*;
+* **Installable (PWA):** the app has a web app manifest, icons (`server/pwa/`) and a service worker (`/sw.js`). On the iPhone use Share → *Add to Home Screen*;
   it then opens full screen without the browser bar. The service worker keeps exercise graphics and fonts (stale-while-revalidate) and the last `/mat` page,
   and the graphics of a workout are preloaded at its start, so a short network drop does not blank the pictures. The plan and the upload still need the network
   (no caching of API calls). Manifest, service worker and icons are public on purpose; bump `C` in `sw.js` to invalidate the cache.

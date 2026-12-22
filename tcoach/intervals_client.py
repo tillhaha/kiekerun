@@ -172,6 +172,10 @@ class IntervalsClient:
     def get_event(self, event_id: int) -> dict:
         return self._call("GET", f"/events/{int(event_id)}") or {}
 
+    def update_event(self, event_id: int, fields: dict) -> dict:
+        """Partial update: fields that are not sent keep their value."""
+        return self._call("PUT", f"/events/{int(event_id)}", json=fields) or {}
+
     def delete_event(self, event_id: int) -> None:
         self._call("DELETE", f"/events/{int(event_id)}")
 

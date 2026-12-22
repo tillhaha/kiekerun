@@ -303,7 +303,7 @@ def test_me_equipment_and_every_workout_starts_with_a_get_ready():
 def test_pwa_files_are_public_and_the_page_links_them(make3):
     c, _ = make3({})
     m = c.get("/manifest.webmanifest")                      # no login needed: the browser fetches these on its own
-    assert m.status_code == 200 and m.json()["start_url"] == "/mat" and m.json()["display"] == "standalone"
+    assert m.status_code == 200 and m.json()["start_url"] == "/" and m.json()["display"] == "standalone"
     sw = c.get("/sw.js")
     assert sw.status_code == 200 and sw.headers["service-worker-allowed"] == "/" and "/api/mat/img/" in sw.text
     for n in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):
