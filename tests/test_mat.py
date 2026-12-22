@@ -313,3 +313,19 @@ def test_pwa_files_are_public_and_the_page_links_them(make3):
     html = (Path(__file__).resolve().parent.parent / "mat.html").read_text(encoding="utf-8")
     for needle in ('rel="manifest"', "apple-touch-icon", "serviceWorker.register"):
         assert needle in html
+
+
+def test_mat_upload_retry_does_not_create_a_second_activity(make3):
+    """First answer lost on the way back: the retry finds the activity by external_id and only confirms it."""
+    created = []
+
+    def post(kw):
+        created.append(kw["json"] if "json" in kw else kw)
+        return FakeResp(200, {"id": "i90"})
+    body = {"kind": "core15", "rounds": 3, "started_at": "2026-11-30T17:00:00Z", "duration_s": 900}
+    c, _ = make3({("POST", "/activities/manual"): post})
+    assert c.post("/api/mat/upload", json=body, headers=AUTH).json()["id"] == "i90" and len(created) == 1
+    ext = created[0]["external_id"]
+    c, _ = make3({("GET", "/activities"): FakeResp(200, [{"id": "i90", "external_id": ext}]), ("POST", "/activities/manual"): post})
+    r = c.post("/api/mat/upload", json=body, headers=AUTH).json()
+    assert r["ok"] and r["id"] == "i90" and r["duplicate"] and len(created) == 1

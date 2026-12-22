@@ -194,6 +194,9 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
   (read: last done and already planned WO, next ME WO). `GET /api/planned` returns such entries as `where: "mat"`, so the page
   offers "Planned today" and pairs the finished session with the planned entry.
 * **Start screen:** every workout (ME, Core 15, Strength, Mobility) first shows a "Get ready" screen with duration, equipment, warm-up and exercise list and a **Start workout** button, then a 10 s "Next: first exercise" countdown.
+* **Finished but not uploaded:** a finished workout (with its note) stays in the browser (`localStorage`, `mat_pending`) until intervals.icu has it. The start page
+  lists it under "Not uploaded yet" with **Upload** / **Discard**. A retry is safe: the server looks for the same `external_id` first and does not create it twice.
+* **From the treadmill page:** "Today's workout" also lists mat sessions and opens `/mat?pick=<name>` with that session preselected (directly, if it is the only entry of the day).
 * **Rests show the next exercise:** during a rest and the 10 s get-ready countdown the picture is that of the next exercise.
 * **Installable (PWA):** `/mat` has a web app manifest, icons (`server/pwa/`) and a service worker (`/sw.js`). On the iPhone use Share → *Add to Home Screen*;
   it then opens full screen without the browser bar. The service worker keeps exercise graphics and fonts (stale-while-revalidate) and the last `/mat` page,

@@ -331,6 +331,13 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
   .stats,.bigstats{grid-template-columns:1fr 1fr}
   .run-screen,.plan-screen,.sum-screen{grid-template-rows:none}
   .chartpanel{min-height:170px}
+  /* Start and Pause / Finish stay reachable without scrolling */
+  body:not(.noworkout) .cta,.controls{position:sticky;bottom:0;z-index:5;background:var(--bg);margin:0 -4px;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+  .cta{gap:12px}.cta .ready{font-size:13px;flex:1;min-width:0}.cta .big{height:56px;padding:0 24px;font-size:20px;margin:0;flex:none}
+  .bottom{display:contents}   /* lets .controls stick within the whole run screen */
+  .controls{grid-template-columns:2fr 1fr;grid-template-rows:none;gap:8px 10px}
+  .controls .mach,.controls #seek{grid-column:1/-1}.controls #seek{order:-1}
+  .controls #pause{min-height:60px}
   [data-theme="night"] .tile+.tile,[data-theme="night"] .stat+.stat{border-left:0;padding-left:0}
 }
 </style>
@@ -734,13 +741,21 @@ function planMsg(t,err){const m=$("todaymsg");m.textContent=t;m.hidden=!t;m.styl
 function loadedMsg(it){const m=it.speed_model;return "Loaded: "+it.name+(it.where==="outdoor"?" (outdoor workout, treadmill speeds estimated from your last "+(m?m.activities+" runs":"runs")+" at the target heart rate, adjust by feel)":"")}
 function useWorkout(it){$("json").value=JSON.stringify(it.workout,null,1);document.querySelectorAll(".recent button").forEach(b=>b.classList.remove("sel"));parse();PLANNED=it.event_id||null}
 $("matbtn").onclick=()=>{location.href="/mat"};
+const matUrl=i=>"/mat?pick="+encodeURIComponent(i.mat.name);
+/* Today = runs (load here) and mat sessions (open on /mat). A single entry opens directly, several are listed. */
 $("todaybtn").onclick=async()=>{const b=$("todaybtn"),list=$("todaylist");b.disabled=true;list.innerHTML="";planMsg("Loading from intervals.icu…");
- try{const d=await API("/api/planned"),ok=d.items.filter(i=>i.workout);
+ const row=(txt,sub,fn)=>{const x=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=txt;s.textContent=sub;x.append(n,s);x.onclick=()=>fn(x);list.appendChild(x);return x};
+ try{const d=await API("/api/planned"),ok=d.items.filter(i=>i.workout),mats=d.items.filter(i=>i.mat),open=mats.filter(i=>!i.done);
+  const bad=d.items.find(i=>i.where==="outdoor"&&!i.workout&&i.warnings.length),badTxt=bad?bad.name+" is an outdoor workout, but: "+bad.warnings.join("; "):"";
   if(!d.items.length)planMsg("Nothing planned for "+d.date+" in intervals.icu.");
-  else if(!ok.length){const w=d.items.find(i=>i.where==="outdoor"&&i.warnings.length);
-   planMsg(w?w.name+" is an outdoor workout, but: "+w.warnings.join("; "):"Found "+d.items.map(i=>i.name).join(", ")+" for "+d.date+", but no treadmill steps (incline) in it.",true)}
-  else if(ok.length===1){useWorkout(ok[0]);planMsg(loadedMsg(ok[0]))}
-  else{planMsg("Several workouts on "+d.date+", pick one:");ok.forEach(it=>{const x=document.createElement("button"),n=document.createElement("b");n.textContent=(it.name||"Workout")+(it.where==="outdoor"?" · outdoor":"");x.appendChild(n);x.onclick=()=>{useWorkout(it);x.classList.add("sel");planMsg(loadedMsg(it))};list.appendChild(x)})}
+  else if(d.items.length===1&&open.length===1){location.href=matUrl(open[0]);return}
+  else if(!ok.length&&!mats.length)planMsg(badTxt||"Found "+d.items.map(i=>i.name).join(", ")+" for "+d.date+", but no treadmill steps (incline) in it.",true);
+  else{
+   const runs=ok.map(it=>[it,row(it.name||"Workout",it.where==="outdoor"?"outdoor":"run",x=>{useWorkout(it);x.classList.add("sel");planMsg(loadedMsg(it))})]);
+   mats.forEach(it=>row(it.mat.name,it.done?"done ✓":"mat ›",()=>{location.href=matUrl(it)}));
+   if(ok.length===1){useWorkout(ok[0]);runs[0][1].classList.add("sel");planMsg(loadedMsg(ok[0]));if(!mats.length)list.innerHTML=""}
+   else if(badTxt)planMsg(badTxt,true);
+   else planMsg(open.length||ok.length?"Planned for "+d.date+", pick one:":"All mat workouts for "+d.date+" are done.")}
  }catch(e){planMsg("intervals.icu: "+e.message,true)}
  b.disabled=false};
 const HASH={setup:"#plan",run:"#run",done:"#summary"};

@@ -66,6 +66,7 @@ body.running .top{display:none}
  <div id="pick" class="wrap" style="gap:12px">
   <div class="card hide" id="resume"><h2>Unfinished workout</h2><div class="title" id="rsname" style="margin:4px 0">–</div><div class="mut" id="rsinfo"></div>
    <div class="row fill" style="margin-top:10px"><button class="big pri" id="rsgo">Resume</button><button class="big" id="rsdrop">Discard</button></div></div>
+  <div class="card hide" id="pend"><h2>Not uploaded yet</h2><div id="pendlist" class="wrap" style="gap:12px;margin-top:6px"></div></div>
   <div class="card"><h2>Planned today</h2><div id="today" class="wrap" style="gap:8px"><span class="mut">Loading from intervals.icu…</span></div></div>
   <div class="card"><h2>Choose a workout</h2>
    <div class="kinds" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button></div>
@@ -192,7 +193,8 @@ setTimeout(()=>{const ck=readCk();if(!ck)return;$("resume").classList.remove("hi
  try{const d=await API("/api/planned"),all=d.items.filter(i=>i.mat),m=all.filter(i=>!i.done),box=$("today");box.innerHTML="";
   if(!m.length&&all.length)box.innerHTML='<span class="mut">All planned mat workouts for today are done. Pick another one below if you like.</span>';else if(!m.length)box.innerHTML='<span class="mut">No mat workout planned for today. Pick one below'+(PROG&&PROG.me.next_wo?" (next ME: WO "+PROG.me.next_wo+").":".")+'</span>';
   m.forEach(it=>{const b=document.createElement("button");b.className="item";b.innerHTML="<b></b>";b.firstChild.textContent=it.mat.name;b.onclick=()=>{pickPlanned(it);[...box.children].forEach(x=>x.classList&&x.classList.remove("sel"));b.classList.add("sel")};box.appendChild(b)});
-  if(m.length===1){pickPlanned(m[0]);box.firstChild.classList.add("sel")}
+  const want=new URLSearchParams(location.search).get("pick"),k=m.length===1?0:m.findIndex(i=>i.mat.name===want);   // ?pick= comes from the treadmill page
+  if(k>=0){pickPlanned(m[k]);box.children[k].classList.add("sel")}
  }catch(e){$("today").innerHTML='<span class="mut">intervals.icu: '+e.message+'</span>'}
 })();
 
@@ -269,19 +271,38 @@ $("rback").onclick=()=>{$("ready").classList.add("hide");$("pick").classList.rem
 
 /* ---------- done + upload ---------- */
 
+// A finished workout waits in localStorage until intervals.icu has it: a failed upload, a reload or a closed tab must not lose it.
+const PEND="mat_pending";
+function pendRead(){try{const a=JSON.parse(localStorage.getItem(PEND)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function pendWrite(a){try{localStorage.setItem(PEND,JSON.stringify(a))}catch(e){}}
+function pendDrop(id){pendWrite(pendRead().filter(p=>p.body.started_at!==id))}
+function pendPut(p){pendWrite(pendRead().filter(x=>x.body.started_at!==p.body.started_at).concat(p).slice(-20))}
+const sendMat=body=>API("/api/mat/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+function renderPend(){const a=pendRead(),box=$("pendlist");$("pend").classList.toggle("hide",!a.length);box.innerHTML="";
+ a.forEach(p=>{const d=document.createElement("div"),t=document.createElement("b"),i=document.createElement("div"),r=document.createElement("div"),u=document.createElement("button"),x=document.createElement("button");
+  t.textContent=p.name;i.className="mut";i.textContent=new Date(p.body.started_at).toLocaleString([],{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+Math.round(p.body.duration_s/60)+" min";
+  r.className="row fill";r.style.marginTop="8px";u.className="pri";u.textContent="Upload";x.textContent="Discard";
+  u.onclick=async()=>{u.disabled=x.disabled=true;u.textContent="Uploading…";try{await sendMat(p.body);pendDrop(p.body.started_at);renderPend()}catch(e){i.textContent="Upload failed: "+e.message;u.disabled=x.disabled=false;u.textContent="Try again"}};
+  x.onclick=()=>{if(!x.dataset.arm){x.dataset.arm="1";x.textContent="Really discard?";setTimeout(()=>{delete x.dataset.arm;x.textContent="Discard"},3000);return}pendDrop(p.body.started_at);renderPend()};
+  r.append(u,x);d.append(t,i,r);box.appendChild(d)})}
+renderPend();
+let BODY=null;   // upload body of the workout just finished
 function gate(){if(!$("up").dataset.done)$("up").disabled=false}
 let DURATION=0;
-function finish(){stop();DURATION=Math.round((Date.now()-startedAt-pausedMs)/1000*X);
+function finish(){DURATION=Math.round((Date.now()-startedAt-pausedMs-(paused?Date.now()-pausedAt:0))/1000*X);
+ BODY={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{note:""},paired_event_id:PAIRED};
+ if(WK.kind==="me"){BODY.wo=WK.wo;BODY.sets=WK.sets}else if(WK.kind==="mobility"){BODY.m=WK.m}else if(WK.kind==="strength"){BODY.rounds=WK.rounds;BODY.vest=WK.vest}else{BODY.rounds=WK.rounds;BODY.hard=!!WK.hard}
+ pendPut({name:WK.name,body:BODY});stop();   // stored before the checkpoint goes away
  $("run").classList.add("hide");$("done").classList.remove("hide");
  $("dt").textContent=WK.name+" finished";$("ds").textContent=Math.round(DURATION/60)+" min";
  $("note").value="";$("upok").classList.add("hide");$("upmsg").textContent="";$("up").dataset.done="";$("up").textContent="Upload to intervals.icu";gate();
  snd("end");window.scrollTo(0,0)}
 $("up").onclick=async()=>{if($("up").dataset.done)return;const b=$("up");b.disabled=true;$("upmsg").textContent="Uploading…";
- const body={kind:WK.kind,started_at:startedAt.toISOString(),duration_s:Math.max(60,DURATION),feedback:{note:$("note").value.trim()},paired_event_id:PAIRED};
- if(WK.kind==="me"){body.wo=WK.wo;body.sets=WK.sets}else if(WK.kind==="mobility"){body.m=WK.m}else if(WK.kind==="strength"){body.rounds=WK.rounds;body.vest=WK.vest}else{body.rounds=WK.rounds;body.hard=!!WK.hard}
- try{await API("/api/mat/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ BODY.feedback.note=$("note").value.trim();pendPut({name:WK.name,body:BODY});
+ try{await sendMat(BODY);pendDrop(BODY.started_at);
   b.dataset.done="1";b.textContent="Uploaded";$("upmsg").textContent="";const u=$("upok");u.textContent="Uploaded to intervals.icu";u.classList.remove("hide");window.scrollTo(0,0)}
- catch(e){$("upmsg").innerHTML="";const d=document.createElement("div");d.className="err";d.textContent="Upload failed: "+e.message;$("upmsg").appendChild(d);b.disabled=false}};
+ catch(e){$("upmsg").innerHTML="";const d=document.createElement("div");d.className="err";d.textContent="Upload failed: "+e.message+". The workout is saved on this device, you can also upload it later from the start page.";$("upmsg").appendChild(d);b.disabled=false}};
+$("note").oninput=()=>{if(BODY&&!$("up").dataset.done){BODY.feedback.note=$("note").value.trim();pendPut({name:WK.name,body:BODY})}};
 $("again").onclick=()=>{$("done").classList.add("hide");$("pick").classList.remove("hide");location.reload()};
 try{if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{})}catch(e){}
 </script>

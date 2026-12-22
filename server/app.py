@@ -486,6 +486,13 @@ def mat_upload(body: MatUploadIn):
           "description": desc, "moving_time": body.duration_s, "elapsed_time": body.duration_s,
           "external_id": "kiekerun-mat-" + run_id(start)}
     cl = client()
+    try:  # a retry after a lost response must not create the workout twice
+        day = local.strftime("%Y-%m-%d")
+        for a in cl.list_activities(day, day):
+            if a.get("external_id") == ev["external_id"]:
+                return {"ok": True, "id": a.get("id"), "updated": [], "update_error": None, "duplicate": True}
+    except Exception:
+        pass
     pid = body.paired_event_id
     if not pid:  # page did not pass one: pair with an open planned entry of the same day and kind
         try:
