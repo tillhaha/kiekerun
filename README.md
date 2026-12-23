@@ -52,6 +52,13 @@ instead. Open sessions can be **moved** to today or one of the next days, with U
 **Run screen (heart rate first):** heart rate with the zone named in the block label (`Z2 …`), its curve over the target zones with the incline profile behind it (speed
 profile for flat workouts), time left in the block, speed and incline. **Hold to finish** (1.2 s) ends a run; while paused one tap on *Finish* is enough.
 
+**Heart rate guard (suggestion only):** if at least 80 % of the last 60 s are above the target zone of the block, the run screen offers "Slow to … km/h" (about 4 % slower,
+7 % if more than 4 bpm over) and "Not now". It never changes the belt without a tap and never goes faster. No suggestion in the first 2 min or the last minute of a block, in
+blocks under 3 min, while heart rate is already falling, or in tests (block name contains "test" / "TT"). It asks again after 3 min, after "Not now" after 5 min. The lower
+speed counts for the current block. Switch: bell icon → Heart rate.
+
+**Summary:** RPE, feel, note and carbs are on the page itself; the upload button says what is still missing.
+
 **Free run:** the Run page has a "Free run" button. No plan is loaded; the treadmill starts at 3.0 km/h / 0 % and you steer with the big speed and incline buttons (speed 1-22 km/h, incline -6..40 %). The run screen shows average speed and average HR instead of remaining time; the run is recorded, saved and uploaded like any other.
 
 A treadmill run is no longer lost with the tab. While it is recorded the page saves it every 10 s, in the browser (`localStorage`, last 6 runs) and in the server database; the finished run stays there until `/api/upload` succeeded, which marks it uploaded. The History page lists them (Interrupted / Not uploaded / Uploaded); a tap opens the summary with the normal upload button, also from another device if the server database is on. Status only moves forward (recording, finished, uploaded), a late autosave never overwrites a finished run. The archive is not a backup: keep uploading to intervals.icu.
@@ -208,6 +215,7 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
 * **Finished but not uploaded:** a finished workout (with its note) stays in the browser (`localStorage`, `mat_pending`) until intervals.icu has it. The start page
   lists it under "Not uploaded yet" with **Upload** / **Discard**. A retry is safe: the server looks for the same `external_id` first and does not create it twice.
 * **From the treadmill page:** "Today's workout" also lists mat sessions and opens `/mat?pick=<name>` with that session preselected (directly, if it is the only entry of the day).
+* **Layout:** on tablets, laptops and a phone on its side the picture and timer are left and the controls right, without scrolling; upright phones keep one column.
 * **Rests show the next exercise:** during a rest and the 10 s get-ready countdown the picture is that of the next exercise.
 * **Installable (PWA):** the app has a web app manifest, icons (`server/pwa/`) and a service worker (`/sw.js`). On the iPhone use Share → *Add to Home Screen*;
   it then opens full screen without the browser bar. The service worker keeps exercise graphics and fonts (stale-while-revalidate) and the last `/mat` page,

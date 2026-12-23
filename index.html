@@ -188,7 +188,12 @@ body.running .top{display:none}
 .rs button{text-transform:none;letter-spacing:.02em}
 .rc{background:var(--surface);border-radius:calc(var(--r) + 4px);min-width:0;min-height:0}
 .rl{font:600 clamp(17px,2.7vh,23px)/1.1 var(--fd);color:var(--muted)}
-.rs-top{display:flex;align-items:center;gap:20px;min-height:56px}
+.hrg{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:4px 4px 4px 18px;border-radius:var(--r);background:var(--alert-tint);color:var(--alert-tint-ink)}
+.hrg[hidden]{display:none}
+.hrg div{display:flex;align-items:baseline;gap:14px;min-width:0;white-space:nowrap;overflow:hidden}
+.hrg b{font:700 clamp(22px,4vh,32px)/1.05 var(--fd)}.hrg span{font:600 clamp(17px,2.9vh,23px)/1.1 var(--fd)}
+.hrg button{height:100%;min-height:48px;padding:0 20px;font-size:clamp(19px,3vh,24px);font-weight:700;white-space:nowrap}
+.rs-top{position:relative;display:flex;align-items:center;gap:20px;min-height:56px}
 .banner{flex:1;min-width:0;display:flex;align-items:center;min-height:56px;border-radius:var(--r);color:var(--ink);font:700 clamp(26px,5vh,42px)/1.02 var(--fd);transition:background .15s}
 .banner.soon,.banner.now{padding:4px 20px}
 .banner.soon{background:var(--alert-tint);color:var(--alert-tint-ink)}
@@ -320,29 +325,33 @@ body.running .top{display:none}
 .bigstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .bigstats .stat{padding:10px 18px}
 .bigstats .stat b{font-size:clamp(34px,8vh,80px);line-height:.92}
-.substats{display:flex;gap:28px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.substats{display:flex;gap:4px 28px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 .substats b{color:var(--ink);font:600 20px var(--fd);font-variant-numeric:tabular-nums;margin-left:6px}
-.sum-body{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;min-height:0}
+.sum-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;min-height:0}
 #dchart{flex:1;min-height:0}
 pre.log{flex:1;min-height:70px;max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:var(--r);font-size:11px;white-space:pre-wrap;word-break:break-all;margin:0;color:var(--muted)}
 .export{display:grid;grid-template-columns:1fr;gap:8px;margin-top:auto;min-height:0}
-#fbbtn2{height:auto;min-height:80px;flex:1}
 #connbox{padding:6px 12px;font-size:12px;color:var(--muted)}
 .sum-body>.card{padding:12px 16px}
-.sum-body .export{flex:1;grid-template-rows:minmax(80px,1fr) auto auto}
 #todaybtn{width:100%}
 #todaymsg,#upmsg{overflow-wrap:anywhere}
 #upmsg a{color:inherit;text-decoration:underline;margin-left:4px}
 
-/* feedback modal */
-#fbmodal .card{width:min(560px,100%);max-height:92vh;overflow:auto}
+/* feedback, part of the summary */
+.fbk{overflow:auto;gap:12px}
+.fbk>*{flex:none}
+.fbn{display:flex;align-items:center;gap:10px;min-height:24px}.fbn .muted{margin-left:auto;font-size:14px}.fbn button{height:44px;margin:-6px 0;padding:0 16px;font-size:16px;text-transform:none;letter-spacing:.02em}
+.fbc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}.fbc summary b{color:var(--ink);font-weight:600}.fbc summary::after{content:"+";margin-left:auto;font:600 24px/1 var(--fd)}.fbc[open] summary::after{content:"−"}
+.fbend{display:flex;flex-direction:column;gap:8px;margin-top:auto}.fbend #upmsg:empty{display:none}
+.fbend #up{height:60px;width:100%;font-size:21px;text-transform:none;letter-spacing:.02em}
+.fb2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fb2 button{height:46px;padding:0 8px;font-size:17px;text-transform:none;letter-spacing:.01em}
+.fb2 #discard[hidden]+#again{grid-column:1/-1}
 .fbsec{display:flex;flex-direction:column;gap:6px}
 .seg{display:grid;gap:6px}
-.seg button{height:44px;padding:0 4px;font-size:16px;letter-spacing:.04em}
+.seg button{height:48px;padding:0 4px;font-size:16px;letter-spacing:.04em}
 .seg.rpe{grid-template-columns:repeat(10,1fr)}.seg.feel{grid-template-columns:repeat(5,1fr)}.seg.carb{grid-template-columns:repeat(4,1fr)}
 .seg button.sel{background:var(--primary);color:var(--primary-ink);border-color:transparent}
-#fbnote{height:96px;min-height:96px;margin-top:0;resize:vertical}
-button.has{border-color:var(--highlight);box-shadow:inset 0 -3px 0 var(--highlight)}
+#fbnote{height:76px;min-height:76px;margin-top:0;resize:vertical}
 .fbfoot{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px}
 .fbfoot .muted{margin-right:auto}
 button.hl{background:var(--highlight);color:var(--highlight-ink);border-color:transparent;padding:0 40px}
@@ -367,6 +376,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
   [data-theme="night"] .nav .on{background:transparent}
   .plan-grid,.sum-body{grid-template-columns:1fr}
   .bigstats{grid-template-columns:1fr 1fr}
+  .seg.rpe{grid-template-columns:repeat(5,1fr)}.fbk{overflow:visible;order:-1}
+  #dchart{height:440px;flex:none}
+  [data-theme="night"] .bigstats .stat{padding:10px 0}.bigstats .stat b{font-size:clamp(34px,11vw,64px)}
   .plan-screen,.sum-screen{grid-template-rows:none}
   [data-theme="night"] .stat+.stat{border-left:0;padding-left:0}
   [data-theme="night"] .loadcol{border-right:0;padding-right:0}
@@ -386,6 +398,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
   #runtools .pill,#runtools .icon{padding:0 8px;gap:4px;background:transparent}
   .rs-top .banner{min-height:44px;font-size:clamp(24px,3.9vh,34px)}
   .banner.pz{font-size:18px}
+  .hrg{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:4px 8px;padding:6px}.hrg div{grid-column:1/-1;justify-content:space-between;padding:0 6px}.hrg b{font-size:21px}.hrg span{font-size:18px}.hrg button{min-height:44px}
   .rs-next{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:baseline;font-size:clamp(17px,2.4vh,21px)}.rs-next i{grid-column:2;font-size:.9em}
   .rs-hr,.rs-mid,.hasfuel .rs-mid{display:contents}
   .rs-blk{order:1;padding:10px 18px 14px;gap:clamp(8px,1.6vh,14px)}
@@ -420,6 +433,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
   body.running{padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
   body.running .app{height:calc(var(--vh,100vh) - 16px);min-height:0}
   .rs{grid-template:auto minmax(0,1fr) 64px/minmax(0,1fr) minmax(0,3fr);gap:8px}
+  .hrg{padding:2px 2px 2px 14px}.hrg button{min-height:40px}
   .rs-top,.rs-bot{grid-column:1/-1}.rs-top,.rs-top .banner{min-height:44px}.banner{font-size:24px}
   .rs-hr{display:flex;padding:10px 14px}.rs-hrl{flex:1}#tl{display:none}.rs-bpm{font-size:min(30vh,15vw)}
   .rs-mid{gap:8px}.rs-blk{padding:10px 14px}.rs-blk .v{font-size:min(27vh,11.5vw)}.rs-adj .v{font-size:min(20vh,8vw)}
@@ -454,6 +468,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
       <label class="chk"><input type="checkbox" id="vib" checked> vibrate</label>
       <label class="chk"><input type="checkbox" id="spk"> speak changes</label>
     </div>
+    <h3 class="lbl" style="margin-top:6px">Heart rate</h3>
+    <label class="chk"><input type="checkbox" id="hrgon" checked> suggest a lower speed when heart rate stays above the target zone</label>
     <h3 class="lbl" style="margin-top:6px">Treadmill</h3>
     <label class="chk"><input type="checkbox" id="btuse" checked> send speed and incline to treadmill when connected</label>
   </div></div>
@@ -463,20 +479,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
     <ul id="swlist" style="margin:8px 0 16px 18px;line-height:1.6"></ul>
     <div class="fbfoot"><button class="ghost" id="swcancel">Cancel</button><button class="hl" id="swgo">Start anyway</button></div>
   </div></div>
-  <div class="modal" id="fbmodal" hidden role="dialog" aria-modal="true" aria-label="Workout-Feedback"><div class="card">
-    <div class="phead"><h3 class="lbl">Workout-Feedback</h3></div>
-    <div id="upok" class="upok" hidden role="status"></div>
-    <div class="fbsec"><span class="lbl">RPE <span class="muted">1 very easy · 10 maximal</span></span><div class="seg rpe" id="fbrpe"></div></div>
-    <div class="fbsec"><span class="lbl">Feel</span><div class="seg feel" id="fbfeel"></div></div>
-    <div class="fbsec"><span class="lbl">Carbs taken</span>
-      <div class="seg carb"><button data-g="10">+10 g</button><button data-g="25">+25 g</button><button data-g="40">+40 g</button><button class="ghost" id="fbundo">Undo</button></div>
-      <div class="muted" id="fbcarbtxt">0 g</div></div>
-    <div class="fbsec"><span class="lbl">Note</span>
-      <textarea id="fbnote" spellcheck="true" placeholder="How did it go?"></textarea>
-      <div class="row"><button id="fbmic" hidden>Speak</button><span class="muted" id="fbmicmsg"></span></div></div>
-    <div class="fbfoot"><span class="muted" id="fbgate"></span><button class="ghost" id="fbclose">Close</button><button class="hl" id="up">Upload to intervals.icu</button></div>
-  </div></div>
-
   <!-- 1 · Plan -->
   <!-- 0 · Week (start page) -->
   <section id="week" class="screen wk">
@@ -541,6 +543,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
     <div class="rs-top">
       <div class="banner" id="banner">—</div>
       <div id="runtools"></div>
+      <div class="hrg" id="hrg" role="alertdialog" aria-labelledby="hrgt" hidden><div><b id="hrgt"></b><span id="hrgs"></span></div><button class="pri" id="hrgy">Slow down</button><button id="hrgn">Not now</button></div>
       <div class="rs-next"><span>Next</span><b id="nxl">—</b><i id="nxv"></i></div>
     </div>
     <div class="rc rs-hr">
@@ -578,11 +581,20 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
     <div id="connbox" class="card" hidden></div>
     <div class="sum-body">
       <div class="card"><div id="dchart"></div></div>
-      <div class="card">
+      <div class="card fbk" id="fbk">
         <pre id="logout" hidden></pre>
-        <div class="muted" id="fbsum"></div>
-        <div class="muted" id="upmsg"></div>
-        <div class="export"><button class="pri" id="fbbtn2">Feedback &amp; upload</button><button class="ghost" id="discard">Discard run</button><button class="ghost" id="again">Back to the week</button></div>
+        <div id="upok" class="upok" hidden role="status"></div>
+        <div class="fbsec"><span class="lbl" id="l-rpe">RPE <span class="muted">1 very easy, 10 maximal</span></span><div class="seg rpe" id="fbrpe" role="group" aria-labelledby="l-rpe"></div></div>
+        <div class="fbsec"><span class="lbl" id="l-feel">Feel</span><div class="seg feel" id="fbfeel" role="group" aria-labelledby="l-feel"></div></div>
+        <div class="fbsec"><div class="fbn"><label class="lbl" for="fbnote">Note</label><span class="muted" id="fbmicmsg"></span><button id="fbmic" hidden>Speak</button></div>
+          <textarea id="fbnote" spellcheck="true" placeholder="How did it go?"></textarea></div>
+        <details class="fbc" id="fbc"><summary>Carbs taken: <b id="fbcarbtxt">0 g</b></summary>
+          <div class="seg carb"><button data-g="10">+10 g</button><button data-g="25">+25 g</button><button data-g="40">+40 g</button><button class="ghost" id="fbundo">Undo</button></div></details>
+        <div class="fbend">
+          <div class="muted" id="upmsg" role="status"></div>
+          <button class="pri" id="up">Upload to intervals.icu</button>
+          <div class="fb2"><button class="ghost" id="discard">Discard run</button><button class="ghost" id="again">Back to the week</button></div>
+        </div>
       </div>
     </div>
   </section>
@@ -774,27 +786,24 @@ const fbT=()=>S?Math.round(elapsed()):(LAST_LOG?LAST_LOG.duration_s:0);
 const fbCarbs=()=>FB.carbs.reduce((a,c)=>a+c[1],0);
 function fbOut(){const o={};if(FB.rpe)o.rpe=FB.rpe;if(FB.feel)o.feel=FB.feel;const n=FB.note.trim();if(n)o.note=n;if(FB.carbs.length)o.carbs=FB.carbs;return o}
 function refreshLog(){if(!LAST_LOG)return;const o=fbOut();if(Object.keys(o).length)LAST_LOG.feedback=o;else delete LAST_LOG.feedback;$("logout").textContent=JSON.stringify(LAST_LOG)}
-function fbSummary(){const p=[];if(FB.rpe)p.push("RPE "+FB.rpe);if(FB.feel)p.push(FEEL.find(f=>f[0]===FB.feel)[1]);if(FB.carbs.length)p.push(fbCarbs()+" g carbs");if(FB.note.trim())p.push("note");return p.join(" · ")}
 function renderFB(){
  document.querySelectorAll("#fbrpe button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===FB.rpe));
  document.querySelectorAll("#fbfeel button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===FB.feel));
  const t=fbT(),g=fbCarbs();
  $("fbcarbtxt").textContent=g+" g"+(t>=600&&g?" · "+Math.round(g/(t/3600))+" g/h":"")+(FB.carbs.length?" · last at "+fmt(FB.carbs[FB.carbs.length-1][0]):"");
  $("fbundo").disabled=!FB.carbs.length;
- const s=fbSummary();$("fbsum").textContent=s?"Feedback: "+s:"";
- $("fbbtn2").classList.toggle("has",!!s);gateUp()}
-function gateUp(){const b=$("up"),ok=!!(FB.rpe&&FB.feel),done=/^(Uploaded|Already)/.test(b.textContent)||b.dataset.busy==="1";if(!done)b.disabled=!ok;$("fbgate").textContent=""}
+ document.querySelectorAll(".fbk .seg button[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.classList.contains("sel")));gateUp()}
+/* Upload needs RPE and feel; the button says what is still missing. */
+const UPTXT="Upload to intervals.icu";
+function gateUp(){const b=$("up");const done=/^(Uploaded|Already)/.test(b.textContent);b.hidden=done;$("again").className=done?"pri":"ghost";if(done||b.dataset.busy==="1")return;
+ const miss=[FB.rpe?"":"RPE",FB.feel?"":"feel"].filter(Boolean);b.disabled=!!miss.length;b.textContent=miss.length?"Pick "+miss.join(" and ")+" to upload":UPTXT}
 function fbChanged(){renderFB();refreshLog();if(LAST_LOG&&!S)persistRun(LAST_LOG,"finished")}
 for(let i=1;i<=10;i++){const b=document.createElement("button");b.textContent=i;b.dataset.v=i;b.onclick=()=>{FB.rpe=FB.rpe===i?null:i;fbChanged()};$("fbrpe").appendChild(b)}
 FEEL.forEach(([v,l])=>{const b=document.createElement("button");b.textContent=l;b.dataset.v=v;b.onclick=()=>{FB.feel=FB.feel===v?null:v;fbChanged()};$("fbfeel").appendChild(b)});
-document.querySelectorAll("#fbmodal [data-g]").forEach(b=>b.onclick=()=>{FB.carbs.push([fbT(),+b.dataset.g]);fbChanged()});
+document.querySelectorAll(".fbk [data-g]").forEach(b=>b.onclick=()=>{FB.carbs.push([fbT(),+b.dataset.g]);fbChanged()});
 $("fbundo").onclick=()=>{FB.carbs.pop();fbChanged()};
 $("fbnote").oninput=()=>{FB.note=$("fbnote").value;fbChanged()};
-const fbm=$("fbmodal");
-function openFB(){$("fbnote").value=FB.note;renderFB();fbm.hidden=false}
-function closeFB(){if(rec)rec.stop();if(vrec)vrec.cancel();fbm.hidden=true}
-$("fbbtn2").onclick=openFB;$("fbclose").onclick=closeFB;
-fbm.onclick=e=>{if(e.target===fbm)closeFB()};document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFB()});
+function stopVoice(){if(rec)rec.stop();if(vrec)vrec.cancel()}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const CANREC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&(window.AudioContext||window.webkitAudioContext));
 let VOICE=false,vrec=null;
@@ -923,7 +932,7 @@ function renderSteps(){[["week","week"],["setup","setup"],["hist","hist"]].forEa
 function syncTools(){document.body.classList.toggle("noworkout",SCREEN==="week"||SCREEN==="hist"||(!W&&SCREEN==="setup"))}
 function parse(){const r=parse0.apply(this,arguments);syncTools();return r}
 function loadFree(){const r=loadFree0.apply(this,arguments);syncTools();return r}
-function show(n,push=true){SCREEN=n;syncTools();document.body.classList.toggle("running",n==="run");
+function show(n,push=true){if(SCREEN==="done"&&n!=="done")stopVoice();SCREEN=n;hrgHide();syncTools();document.body.classList.toggle("running",n==="run");
  $(n==="run"?"runtools":"tools").append($("btcon"),$("hrcon"),$("alertbtn"));
  renderSt();SCREENS.forEach(k=>$(k).hidden=k!==n);renderSteps();window.scrollTo(0,0);
  if(n==="week"){loadWeek();refreshRuns()}else if(n==="hist")refreshRuns();
@@ -1050,7 +1059,7 @@ async function openRun(id,status){if(S)return;let log=(locRead().find(r=>r.id===
  if(!log){alert("This run is no longer available.");return}
  const e=log.duration_s||0;let plan=[];try{plan=flat(log.workout)}catch(x){}
  FB={rpe:null,feel:null,note:"",carbs:[],...(log.feedback||{})};$("fbnote").value=FB.note||"";LAST_LOG=log;
- $("up").disabled=false;$("up").textContent="Upload to intervals.icu";$("up").dataset.busy="";gateUp();$("upmsg").style.color="";$("discard").hidden=status==="uploaded";$("upok").textContent=status==="uploaded"?"Already uploaded to intervals.icu":"";$("upok").hidden=status!=="uploaded";
+ $("up").disabled=false;$("up").textContent=UPTXT;$("up").dataset.busy="";$("fbc").open=false;gateUp();$("upmsg").style.color="";$("discard").hidden=status==="uploaded";$("upok").textContent=status==="uploaded"?"Already uploaded to intervals.icu":"";$("upok").hidden=status!=="uploaded";
  $("upmsg").textContent=status==="uploaded"?"Already uploaded. Uploading again creates no duplicate.":status==="recording"?"This run was interrupted. The saved part is shown.":"";
  renderSummary(log,e,distOf(log.events,e),plan);show("done");refreshLog();renderFB()}
 
@@ -1155,7 +1164,7 @@ function hrChip(b){const c=$("hrz"),r=$("hrzp"),bar=$("zbar"),mk=bar.lastElement
  if(b==null){c.className="rs-zone";c.textContent=hrOn()?"Waiting for signal":"Strap not connected";return}
  if(!z){c.className="rs-zone";c.textContent="";return}
  c.className="rs-zone"+(m?(z===m?" ok":" out"):"");c.textContent=!m?"Zone "+z:z===m?"In target zone "+m:(z>m?"Above":"Below")+" target zone "+m}
-function hrLoop(){if(!S)return;const b=hrNow();$("hrv").textContent=b??"–";hrChip(b);
+function hrLoop(){if(!S)return;const b=hrNow();$("hrv").textContent=b??"–";hrChip(b);hrgTick();
  if(HR.want&&HR.dev&&HR.dev.gatt.connected&&!S.hold&&!S.paused){if(b==null){S.hrGap=(S.hrGap||0)+1;if(S.hrGap===10)BLE.st("No heart-rate signal from the strap.",true,"hrgap")}else{if(S.hrGap>=10)BLE.clr("hrgap");S.hrGap=0}}
  if(b!=null&&!S.paused&&!S.hold){const t=Math.round(elapsed()),l=S.hr[S.hr.length-1];if(!l||l[0]!==t){S.hr.push([t,b])}}
  if(BLE.on()&&!S.paused&&!S.hold&&BLE.live.speed!=null&&BLE.live.speed>=0.5){const L=S.events[S.events.length-1],sp=Math.round(BLE.live.speed*10)/10,inc=BLE.live.incline!=null?Math.round(BLE.live.incline*10)/10:(L?L.incline:S.incline);
@@ -1163,9 +1172,29 @@ function hrLoop(){if(!S)return;const b=hrNow();$("hrv").textContent=b??"–";hrC
  if(!S.hold&&Date.now()-(S.sv||0)>10000){S.sv=Date.now();persistRun(mkLog(Math.min(elapsed(),S.end)),"recording")}}
 function distOf(ev,end){let km=0;for(let k=0;k<ev.length;k++){const t1=k+1<ev.length?ev[k+1].t:end;km+=ev[k].speed*Math.max(0,t1-ev[k].t)/3600}return km}
 function vertOf(ev,end){let up=0;for(let k=0;k<ev.length;k++){const t1=k+1<ev.length?ev[k+1].t:end,dt=Math.max(0,t1-ev[k].t);if(ev[k].incline>0)up+=rise(ev[k].speed*dt/3600,ev[k].incline)}return up}
+/* ---- Heart rate guard: only suggests, never changes the belt by itself, and only ever goes slower.
+   Fires when at least 80 % of the last 60 s (and their average) are above the zone named in the block and heart rate is not already coming down.
+   Not in the first 2 min of a block (heart rate lags), not in blocks under 3 min, not in tests (their load must stay fixed). */
+const HRG={win:60,settle:120,show:30,again:180,snooze:300,min:3};
+try{$("hrgon").checked=localStorage.getItem("hrg")!=="0"}catch(e){}
+$("hrgon").onchange=()=>{try{localStorage.setItem("hrg",$("hrgon").checked?"1":"0")}catch(e){}if(!$("hrgon").checked)hrgHide()};
+function hrgHide(){$("hrg").hidden=true;if(S)S.g=null}
+/* pure: what to suggest at time e, or null. hr = [[t,bpm],…], b = block, lim = upper limit of its zone */
+function hrgCheck(hr,e,b,lim,speed){if(!lim||b.dur<180||e-b.t0<HRG.settle||b.t0+b.dur-e<60||/\btest\b|\bTT\b|time trial/i.test(b.label))return null;
+ const w=hr.filter(x=>x[0]>e-HRG.win&&x[0]<=e),avg=a=>a.reduce((s,x)=>s+x[1],0)/a.length;if(w.length<HRG.win*.7||e-w[w.length-1][0]>5)return null;
+ const n=Math.floor(w.length/4),a=avg(w),end=avg(w.slice(-n)),start=avg(w.slice(0,n));if(a<=lim+.5||end<=lim||end<start-2||w.filter(x=>x[1]>lim).length<w.length*.8)return null;
+ const to=Math.max(HRG.min,Math.round((speed-Math.max(.1,speed*(end-lim>4?.07:.04)))*10)/10);return to<speed-.05?{to,over:Math.round(end-lim)}:null}
+function hrgTick(){if(!S||S.free||S.paused||S.hold||S.idx<0||!ZN||!$("hrgon").checked){if(!$("hrg").hidden)hrgHide();return}
+ const e=elapsed(),b=B[S.idx],z=zoneOfLabel(b.label),lim=z&&z<5?ZN[z-1]:0,h=hrNow();
+ if(S.g){if(S.g.i!==S.idx||h==null||h<=lim||e>S.g.until){if(S.g.i===S.idx&&e>S.g.until)S.gn=e+HRG.again;hrgHide()}else $("hrgt").textContent=h+" bpm, above zone "+z;return}
+ if(e<(S.gn||0)||S.nowUntil>Date.now()||h==null)return;const r=hrgCheck(S.hr,e,b,lim,S.speed);if(!r)return;
+ S.g={i:S.idx,to:r.to,until:e+HRG.show};$("hrgt").textContent=h+" bpm, above zone "+z;$("hrgs").textContent="limit "+lim;$("hrgy").textContent="Slow to "+r.to.toFixed(1)+" km/h";$("hrg").hidden=false;
+ beep(2,698,.22,.5);vib([200,100,200]);say("Heart rate above zone "+z+". Slow down to "+r.to.toFixed(1)+"?")}
+$("hrgy").onclick=()=>{if(!S||!S.g||S.paused||S.hold)return;const from=S.speed,to=S.g.to;S.gn=elapsed()+HRG.again;hrgHide();if(to>=from)return;S.speed=to;logEv();BLE.send(S.speed,S.incline);clog("run","heart rate guard: "+from.toFixed(1)+" to "+to.toFixed(1)+" km/h");loop()};
+$("hrgn").onclick=()=>{if(!S)return;S.gn=elapsed()+HRG.snooze;hrgHide()};
 document.querySelectorAll("[data-a]").forEach(btn=>{
  const a=btn.dataset.a,sp=a[0]==="s",sg=a[1]==="-"?-1:1,d=Math.abs(parseFloat(a.slice(1))),hold=sp?0.5:1;let t1=0,t2=0;
- const step=x=>{if(!S||S.paused||S.hold)return;if(sp)S.speed=Math.min(22,Math.max(1,Math.round((S.speed+x)*10)/10));else S.incline=Math.min(40,Math.max(-6,Math.round((S.incline+x)*10)/10));logEv();BLE.send(S.speed,S.incline);loop()};
+ const step=x=>{if(!S||S.paused||S.hold)return;if(sp)S.speed=Math.min(22,Math.max(1,Math.round((S.speed+x)*10)/10));else S.incline=Math.min(40,Math.max(-6,Math.round((S.incline+x)*10)/10));if(S.g){S.gn=elapsed()+HRG.again;hrgHide()}logEv();BLE.send(S.speed,S.incline);loop()};
  const stop=()=>{clearTimeout(t1);clearInterval(t2)};
  btn.onpointerdown=e=>{e.preventDefault();stop();step(sg*d);t1=setTimeout(()=>{step(sg*hold);t2=setInterval(()=>step(sg*hold),350)},500)};
  ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,stop));
@@ -1180,7 +1209,7 @@ document.querySelectorAll("#seek [data-sk]").forEach(b=>b.onclick=()=>{if(!S||!S
  if(k==="blk"){const i=curIdx(e);if(B[i+1])seekTo(B[i+1].t0+.05)}else seekTo(e+ +k)});
 $("tl").onclick=ev=>{if(!S||!S.paused||S.free)return;const pl=$("tl").querySelector(".plot");if(!pl)return;const r=pl.getBoundingClientRect();
  seekTo(Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*S.end)};
-function pauseUI(msg){pausedUI(true);$("banner").className="banner soon pz";$("banner").textContent=msg}
+function pauseUI(msg){hrgHide();pausedUI(true);$("banner").className="banner soon pz";$("banner").textContent=msg}
 function doResume(){S.pausedMs+=Date.now()-S.pauseAt;S.paused=false;S.resAt=Date.now();S.z0=0;S.lostAt=0;S.grace=Date.now()+15000;
  if(S.auto){S.auto=false;BLE.resume(S.speed,S.incline)}else BLE.send(S.speed,S.incline);logEv();clog("run","resumed");
  pausedUI(false);$("banner").className="banner";$("banner").textContent="resumed"}
@@ -1204,7 +1233,7 @@ function finish(early){const e=Math.min(elapsed(),S.end);clearInterval(tick);cle
  const log=mkLog(e);
  const km=S.events.reduce((a,ev,k)=>a+ev.speed*Math.max(0,((k+1<S.events.length?S.events[k+1].t:e)-ev.t))/3600,0);
  show("done");
- $("up").disabled=false;$("up").textContent="Upload to intervals.icu";$("up").dataset.busy="";gateUp();$("upmsg").textContent="";$("upmsg").style.color="";$("upok").hidden=true;$("upok").textContent="";
+ $("up").disabled=false;$("up").textContent=UPTXT;$("up").dataset.busy="";$("fbc").open=false;gateUp();$("upmsg").textContent="";$("upmsg").style.color="";$("upok").hidden=true;$("upok").textContent="";
  renderSummary(log,e,km);
  LAST_LOG=log;S=null;$("discard").hidden=false;refreshLog();renderFB();renderSteps();persistRun(log,"finished")}
 $("again").onclick=()=>show("week");
@@ -1222,7 +1251,7 @@ $("up").onclick=async()=>{const t=$("logout").textContent;if(!t||!(FB.rpe&&FB.fe
   const a0=d.intervals&&d.intervals.activities&&d.intervals.activities[0],id=a0&&a0.id;
   if(id){m.textContent="Uploaded to intervals.icu.";const a=document.createElement("a");a.href="https://intervals.icu/activities/"+encodeURIComponent(id);a.target="_blank";a.rel="noopener";a.textContent="Open activity";m.appendChild(a);b.textContent="Uploaded";ub.textContent="Uploaded to intervals.icu";const l2=a.cloneNode(true);ub.appendChild(l2);ub.hidden=false;if(d.calories)m.append(" · ~"+d.calories+" kcal (estimate)");if(d.update_error)m.append(" · Feedback fields not saved: "+d.update_error)}
   else{m.textContent="intervals.icu created no new activity (this session was probably uploaded already).";b.textContent="Already uploaded"}
- }catch(e){m.textContent="Upload failed: "+e.message;m.style.color="var(--alert-tint-ink)";b.disabled=false}finally{b.dataset.busy=""}};
+ }catch(e){m.textContent="Upload failed: "+e.message;m.style.color="var(--alert-tint-ink)";b.disabled=false}finally{b.dataset.busy="";gateUp();if(b.hidden){$("fbk").scrollTop=0;$("fbk").scrollIntoView({block:"nearest"})}}};
 const MOON="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",SUN="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M16 12a4 4 0 11-8 0 4 4 0 018 0z";
 function setTheme(t){document.documentElement.dataset.theme=t;$("themeic").setAttribute("d",t==="night"?SUN:MOON);try{localStorage.setItem("tc_theme",t)}catch(e){}}
 $("themebtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="night"?"volt":"night");

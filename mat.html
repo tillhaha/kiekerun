@@ -62,6 +62,26 @@ body.running .top{display:none}
 .img{display:block;margin:6px auto;max-width:100%;max-height:34vh;border-radius:8px}
 #plan>summary{cursor:pointer;font:700 15px var(--fd);letter-spacing:.14em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}#plan>summary::-webkit-details-marker{display:none}#plan>summary::after{content:"+";font-size:22px;line-height:1}#plan[open]>summary::after{content:"–"}#plan[open]>summary{margin-bottom:8px}
 #list{max-height:30vh;overflow:auto;font-size:15px}#list div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}#list div.cur{color:var(--ink);font-weight:700}#list div.done{opacity:.4;text-decoration:line-through}
+.ctl{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* wide screens (tablet, laptop, phone on its side): picture and timer left, controls right, nothing scrolls away */
+@media (min-width:900px),(orientation:landscape) and (max-height:500px){
+ #run{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);height:calc(100vh - 32px);height:calc(100dvh - 32px)}
+ .stage{display:flex;flex-direction:column;min-height:0;padding:18px 24px}
+ .stage .title{font-size:30px}.stage #su{font-size:20px;margin-top:4px}
+ .stage .img{flex:0 1 46vh;height:46vh;width:auto;object-fit:contain;min-height:0;max-height:46vh;margin:14px auto 6px}
+ .stage .time{margin:auto 0;font-size:clamp(90px,min(20vw,32vh),300px);line-height:.9}
+ .ctl{overflow:auto;min-height:0}.ctl>*{flex:none}
+ #list{max-height:calc(100vh - 400px)}
+}
+@media (orientation:landscape) and (max-height:500px){
+ body.running{padding-top:8px;padding-bottom:8px}
+ #run{grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr);height:calc(100vh - 16px);height:calc(100dvh - 16px)}
+ .stage{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1.05fr) minmax(0,1fr);gap:0 14px;padding:10px 14px}
+ .stage .title,.stage #su,.stage .cue{grid-column:1/-1}.stage .title{font-size:21px}.stage #su{font-size:16px;margin:0}
+ .stage .img{align-self:center;height:auto;width:100%;max-height:100%;margin:6px 0 0}.stage .time{align-self:center;font-size:min(13vw,42vh)}
+ .stage .img.hide+.time{grid-column:1/-1;font-size:min(26vw,58vh)}
+ .ctl{gap:7px}.ctl button{min-height:44px}.ctl button.big{min-height:58px}.ctl .next{padding:7px 14px;font-size:21px}.ctl .card{padding:9px 14px}#list{max-height:none}#plan>summary{letter-spacing:.06em}
+}
 .upok{display:flex;align-items:center;gap:12px;background:var(--ok);color:#fff;border-radius:8px;padding:16px;font:700 22px var(--fd);letter-spacing:.03em}
 .upok::before{content:"✓";display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ok);font-size:22px}
 .err{background:var(--alert-tint);color:var(--alert-tint-ink);border-radius:8px;padding:12px}
@@ -117,19 +137,21 @@ body.running .top{display:none}
 
  <!-- 2 · run -->
  <div id="run" class="wrap hide" style="gap:10px">
-  <div class="card">
+  <div class="card stage">
    <div class="title" id="ti">–</div>
    <div class="mut" id="su"></div>
    <img id="img" class="img hide" alt="">
    <div class="time" id="tm">0:00</div>
    <div class="cue" id="cue"></div>
   </div>
+  <div class="ctl">
   <button class="dng hide" id="sndwarn" style="width:100%">🔇 Sound is blocked – tap here</button>
   <div class="card next" id="nx">–</div>
   <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
   <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><button class="dng" id="quit">Quit</button></div>
   <button id="early" style="width:100%">Finish early and log</button>
   <details class="card" id="plan"><summary><span>Plan · <span id="pos">–</span> · <span id="tot">–</span></span></summary><div id="list"></div></details>
+  </div>
  </div>
 
  <!-- 3 · feedback + upload -->
@@ -262,7 +284,7 @@ function save(force){if(!timer||!WK||!startedAt)return;const n=Date.now();if(!fo
  try{localStorage.setItem(CK,JSON.stringify({wk:WK,paired:PAIRED,cur,acc:elapsedStep(),extras:steps.map(x=>x.extra||0),startedAt:startedAt.toISOString(),pausedMs,saved:n}))}catch(e){}}
 function dropCk(){try{localStorage.removeItem(CK)}catch(e){}}
 function readCk(){try{const c=JSON.parse(localStorage.getItem(CK)||"null");return c&&c.wk&&c.wk.steps&&Date.now()-c.saved<6*3600e3?c:null}catch(e){return null}}
-function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;unlockAudio();
+function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;$("plan").open=matchMedia("(min-width:900px) and (min-height:600px)").matches;unlockAudio();
  [...new Set(steps.map(x=>x.img).filter(Boolean))].forEach(k=>{try{fetch("/api/mat/img/"+k,{headers:{"X-KR":"1"}}).catch(()=>{})}catch(e){}});   // fills the offline cache
  clearInterval(sndChk);sndChk=setInterval(()=>{$("sndwarn").classList.toggle("hide",$("snd").value==="off"||$("snd").value==="voice"||audioOk())},1500);
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
