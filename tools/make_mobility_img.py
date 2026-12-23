@@ -203,6 +203,7 @@ EXTRA = {
     "bird-dog": dict(head=(214, 122), torso=[(112, 132), (190, 126)],
         limbs=[[(112, 132), (112, 198), (66, 198)], [(112, 132), (62, 126), (30, 126)], [(190, 126), (192, 198)], [(190, 126), (252, 122)]]),
 }
+EXTRA["single-leg-glute-bridge-right"] = EXTRA["single-leg-glute-bridge-left"] = EXTRA["single-leg-glute-bridge"]
 EXTRA["side-plank-right"] = EXTRA["side-plank"]
 EXTRA["side-plank-left"] = dict(EXTRA["side-plank"], flip=True)
 

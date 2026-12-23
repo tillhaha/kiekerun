@@ -48,11 +48,13 @@ CORE_WARM_CHANGE_S = 5   # between the warm-up exercises
 CORE_WARM = [("Cat-cow", ""), ("Glute bridge", ""), ("Dead bug, slow", ""), ("Bird dog, slow, alternating", "")]
 CORE_WARM_IMG = {"Cat-cow": "cat-cow", "Glute bridge": "glute-bridge", "Dead bug, slow": "dead-bug",
                  "Bird dog, slow, alternating": "bird-dog"}
+CORE_BRIDGE_CUE = "Push up through the heel, hold 2 s at the top, lower for 3 s, no rest at the bottom. Optional, harder: foot on a box or sofa"
 CORE_EX = [
     ("Dead bug", "Lower back stays on the floor, 3 s per reach", "Anti-extension"),
     ("Side plank right", "Raise the top leg once it gets easy", "Lateral hip, downhill stability"),
     ("Side plank left", "Same as right", "Lateral hip, downhill stability"),
-    ("Single-leg glute bridge", "Switch sides every 5 reps", "Glutes, hip extension for climbing"),
+    ("Single-leg glute bridge right", CORE_BRIDGE_CUE, "Glutes, hip extension for climbing"),
+    ("Single-leg glute bridge left", CORE_BRIDGE_CUE, "Glutes, hip extension for climbing"),
     ("Plank with shoulder taps", "Hips still, feet wide", "Anti-rotation"),
 ]
 
@@ -112,7 +114,7 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
             if not (r == rounds and i == len(CORE_EX) - 1):
                 steps.append(_step("rest", "Change" if i < len(CORE_EX) - 1 else f"Round {r + 1} next", change))
     return {"kind": "core15", "name": "Core 15", "rounds": rounds, "hard": hard,
-            "note": "Only a mat. Best straight after an easy Z1 run.", "equipment": ["Yoga mat"], "steps": steps,
+            "note": "Only a mat. Best straight after an easy Z1 run.", "equipment": ["Yoga mat", "Optional: box or sofa (glute bridge)"], "steps": steps,
             "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 

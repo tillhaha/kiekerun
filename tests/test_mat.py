@@ -48,12 +48,15 @@ def test_core15_structure():
     assert [(s["t"], s["dur"]) for s in w["steps"][:10]] == [("rest", 10), ("warm", 30), ("rest", 5), ("warm", 30), ("rest", 5), ("warm", 30),
                                                             ("rest", 5), ("warm", 30), ("rest", 10), ("work", 40)]
     assert w["steps"][8]["label"] == "Next: Dead bug"
-    assert w["steps"][0]["t"] == "rest" and w["equipment"] == ["Yoga mat"]
-    assert len(work(w)) == 15 and {s["dur"] for s in work(w)} == {40}
+    assert w["steps"][0]["t"] == "rest" and w["equipment"][0] == "Yoga mat"
+    assert len(work(w)) == 18 and {s["dur"] for s in work(w)} == {40}
     assert w["steps"][-1]["t"] == "work"                            # no trailing change
-    assert w["duration_s"] == 895
+    assert w["duration_s"] == 1045
+    bridge = [s for s in work(w) if "glute bridge" in s["label"]]
+    assert [s["label"].split()[-1] for s in bridge] == ["right", "left"] * 3     # full 40 s per side
+    assert all("hold 2 s" in s["cue"] and "lower for 3 s" in s["cue"] and "Optional" in s["cue"] for s in bridge)
     h = mat.core15_workout(2, hard=True)
-    assert len(work(h)) == 10 and {s["dur"] for s in work(h)} == {45}
+    assert len(work(h)) == 12 and {s["dur"] for s in work(h)} == {45}
 
 
 def test_marker_roundtrip():
