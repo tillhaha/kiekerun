@@ -44,6 +44,7 @@ ME_EX = [
     ("2-hand kettlebell swing", 2.0, False, "Hinge from the hips, not a squat", 4),
 ]
 
+CORE_WARM_CHANGE_S = 5   # between the warm-up exercises
 CORE_WARM = [("Cat-cow", ""), ("Glute bridge", ""), ("Dead bug, slow", ""), ("Bird dog, slow, alternating", "")]
 CORE_WARM_IMG = {"Cat-cow": "cat-cow", "Glute bridge": "glute-bridge", "Dead bug, slow": "dead-bug",
                  "Bird dog, slow, alternating": "bird-dog"}
@@ -99,9 +100,12 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
     if not isinstance(rounds, int) or isinstance(rounds, bool) or not 2 <= rounds <= 4:
         raise ValueError("rounds must be a whole number 2-4")
     work, change = (45, 5) if hard else (40, 10)
-    steps = [_step("warm", f"Warm-up · {n}", 30, cue=c, img=CORE_WARM_IMG[n]) for n, c in CORE_WARM]
-    steps[0]["cue"] = "2 min warm-up, 30 s each"
-    steps.insert(0, _step("rest", f"Next: {CORE_WARM[0][0]}", LEAD_IN_S))
+    steps = [_step("rest", f"Next: {CORE_WARM[0][0]}", LEAD_IN_S)]
+    for i, (n, cue) in enumerate(CORE_WARM):
+        if i:
+            steps.append(_step("rest", "Change", CORE_WARM_CHANGE_S))
+        steps.append(_step("warm", f"Warm-up · {n}", 30, cue=cue or ("2 min warm-up, 30 s each" if i == 0 else ""), img=CORE_WARM_IMG[n]))
+    steps.append(_step("rest", f"Next: {CORE_EX[0][0]}", LEAD_IN_S))
     for r in range(1, rounds + 1):
         for i, (n, cue, focus) in enumerate(CORE_EX):
             steps.append(_step("work", n, work, cue=cue, focus=focus, set=f"{r}/{rounds}"))

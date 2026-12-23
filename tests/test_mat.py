@@ -44,11 +44,14 @@ def test_me_validation():
 
 def test_core15_structure():
     w = mat.core15_workout()
-    assert [s["dur"] for s in w["steps"][:5]] == [10] + [30] * 4    # 10 s get-ready, then the 2 min warm-up
+    # 10 s get-ready, 4 x 30 s warm-up with 5 s in between, 10 s before the first exercise
+    assert [(s["t"], s["dur"]) for s in w["steps"][:10]] == [("rest", 10), ("warm", 30), ("rest", 5), ("warm", 30), ("rest", 5), ("warm", 30),
+                                                            ("rest", 5), ("warm", 30), ("rest", 10), ("work", 40)]
+    assert w["steps"][8]["label"] == "Next: Dead bug"
     assert w["steps"][0]["t"] == "rest" and w["equipment"] == ["Yoga mat"]
     assert len(work(w)) == 15 and {s["dur"] for s in work(w)} == {40}
     assert w["steps"][-1]["t"] == "work"                            # no trailing change
-    assert round(w["duration_s"] / 60) in (13, 14)
+    assert w["duration_s"] == 895
     h = mat.core15_workout(2, hard=True)
     assert len(work(h)) == 10 and {s["dur"] for s in work(h)} == {45}
 
