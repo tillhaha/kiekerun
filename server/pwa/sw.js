@@ -1,6 +1,6 @@
 // KiekeRun Mat service worker: keeps the exercise graphics, the fonts and the last /mat page available when the network drops mid-workout.
 // API calls (plan, upload) are never cached.
-const C = "kr-mat-v1";
+const C = "kr-mat-v2";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

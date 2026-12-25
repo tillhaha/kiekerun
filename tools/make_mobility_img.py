@@ -1,13 +1,16 @@
 """Generates the stick-figure SVGs for ALL mat exercises (mobility, strength, core, ME) into ./img (run: python tools/make_mobility_img.py).
-Same look as the existing graphics, but orange is reserved for the weight vest (strength graphics):
-here the body is plain ink and everything that is equipment (tag, band, ball, roller, box, wall) is teal."""
+Colours: the body is plain ink, everything that is equipment or movement (tag, band, ball, roller, box, wall, arrows) is teal,
+and the area that is stretched, massaged or working is a rough orange line next to the body part (ZONES).
+Every head has a face (FACES), so front and back of the body are clear."""
+import math
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tcoach import mat  # noqa: E402
 
-BG, INK, ORANGE, TEAL, GREY = "#f4f1ea", "#1b1b1b", "#ff6a1a", "#0a8fb0", "#555"
+BG, INK, ORANGE, TEAL, GREY = "#f4f1ea", "#1b1b1b", "#ff7a1a", "#0a8fb0", "#555"
 W, H, GROUND = 320, 212, 202
 
 
@@ -16,7 +19,49 @@ def pl(pts, w=7):
             f'stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>')
 
 
-def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=False):
+def zone(p, q, side, a=0.1, b=0.9, off=10):
+    """Orange line next to the segment p-q (from share a to share b), on the side given as u(p), d(own), l(eft) or r(ight)."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    n = math.hypot(dx, dy)
+    nx, ny = -dy / n, dx / n
+    hx, hy = {"u": (0, -1), "d": (0, 1), "l": (-1, 0), "r": (1, 0)}[side]
+    if nx * hx + ny * hy < 0:
+        nx, ny = -nx, -ny
+    x1, y1, x2, y2 = p[0] + dx * a + nx * off, p[1] + dy * a + ny * off, p[0] + dx * b + nx * off, p[1] + dy * b + ny * off
+    return zpath(f"M {x1:.1f} {y1:.1f} Q {(x1 + x2) / 2 + nx * 5:.1f} {(y1 + y2) / 2 + ny * 5:.1f} {x2:.1f} {y2:.1f}")
+
+
+def zpath(d):
+    return f'<path d="{d}" fill="none" stroke="{ORANGE}" stroke-width="6" stroke-linecap="round"/>'
+
+
+def glute(x, y):
+    """Glute of a figure that looks to the right, hip at x, y."""
+    return zpath(f"M {x - 9} {y - 13} Q {x - 21} {y + 3} {x - 10} {y + 17}")
+
+
+def face(cx, cy, look, crown):
+    """Eyes, mouth and nose. look: degrees (0 right, 90 up, 180 left, 270 down) or "front" (towards the viewer); crown: where the top of the head points."""
+    c = math.radians(crown)
+    cv = (math.cos(c), -math.sin(c))
+    front = look == "front"
+    f = math.radians(crown - 90 if front else look)
+    fv = (math.cos(f), -math.sin(f))
+
+    def at(a, b):
+        return f"{cx + a * fv[0] + b * cv[0]:.1f} {cy + a * fv[1] + b * cv[1]:.1f}"
+    eyes, mouth = (((-4.5, 3), (4.5, 3)), ((-5, -4), (0, -9.5), (5, -4))) if front else (((1.5, 3), (8, 3)), ((0.5, -4.5), (5, -9), (9, -4)))
+    out = []
+    for e in eyes:
+        x, y = at(*e).split()
+        out.append(f'<circle cx="{x}" cy="{y}" r="2.1" fill="{INK}"/>')
+    out.append(f'<path d="M {at(*mouth[0])} Q {at(*mouth[1])} {at(*mouth[2])}" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>')
+    if not front:
+        out.append(f'<path d="M {at(15, 4)} L {at(21, -1)} L {at(15, -3)} z" fill="{INK}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/>')
+    return "".join(out)
+
+
+def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=False, look=None, zones=()):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
          f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
          f'<path d="M0,0 L10,5 L0,10 z" fill="{TEAL}"/></marker></defs>',
@@ -31,7 +76,10 @@ def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=Fal
     s.append(pl(torso, 9))
     for i, limb in enumerate(limbs):
         s.append(pl(limb, 7 if i % 2 == 0 else 6))
-    s.append(f'<circle cx="{head[0]}" cy="{head[1]}" r="13" fill="{BG}" stroke="{INK}" stroke-width="6"/>')
+    s.extend(zones)
+    s.append(f'<circle cx="{head[0]}" cy="{head[1]}" r="15" fill="{BG}" stroke="{INK}" stroke-width="5"/>')
+    if look:
+        s.append(face(*head, *look))
     if flip:
         s.append("</g>")
     if caption:
@@ -90,11 +138,11 @@ POSES = {
         limbs=[[(120, 170), (170, 150), (150, 198)], [(135, 110), (165, 135), (178, 144)]],
         caption=["Ellbogen drücken die Knie raus,", "Brust hoch, Fersen am Boden"]),
     "Downward dog walk": dict(head=(70, 138), torso=[(85, 122), (150, 78)],
-        limbs=[[(150, 78), (195, 140), (230, 198)], [(150, 78), (200, 112), (214, 168)], [(85, 122), (70, 160), (60, 198)]],
+        limbs=[[(150, 78), (195, 140), (230, 198)], [(150, 78), (166, 148), (218, 194)], [(85, 122), (70, 160), (60, 198)]],
         caption=["Hüfte hoch, abwechselnd", "ein Knie beugen, Fersen runter"]),
     "Plantar ball roll": dict(head=(150, 30), torso=[(150, 55), (150, 110)],
-        limbs=[[(150, 110), (152, 155), (150, 198)], [(150, 110), (180, 150), (208, 186)], [(150, 58), (168, 85), (152, 108)]],
-        props=[ball(214, 191, 11)], caption=["Langsamer Druck", "von Ferse bis Vorfuß"], tag="BALL"),
+        limbs=[[(150, 110), (152, 155), (150, 198)], [(150, 110), (178, 142), (204, 173), (232, 173)], [(150, 58), (132, 84), (149, 108)]],
+        props=[ball(216, 190, 11)], caption=["Langsamer Druck", "von Ferse bis Vorfuß"], tag="BALL"),
     "Calf smash": dict(head=(73, 110), torso=[(110, 180), (85, 130)],
         limbs=[[(110, 180), (165, 185), (215, 188)], [(110, 180), (150, 148), (200, 176)], [(85, 133), (70, 170), (62, 198)]],
         props=[roller(178, 190, 11)], caption=["Auf Tiefpunkten pausieren,", "Fuß beugen"], tag="BALL / ROLLER"),
@@ -102,10 +150,10 @@ POSES = {
         limbs=[[(130, 148), (205, 148), (172, 198)], [(130, 148), (90, 198), (40, 198)], [(132, 96), (168, 125), (205, 146)]],
         props=[band([(172, 196), (100, 170), (30, 140)], anchor=(24, 138))], caption=["Band am Knöchel,", "Knie über die Zehen schieben"], tag="BAND"),
     "Shin roll": dict(head=(222, 118), torso=[(120, 135), (200, 128)],
-        limbs=[[(120, 135), (118, 190), (50, 194)], [(200, 130), (212, 165), (215, 198)], [(200, 134), (225, 168), (240, 198)]],
-        props=[roller(90, 190, 12)], caption=["Schienbein auf der Rolle,", "vom Knöchel bis unters Knie"], tag="ROLLER"),
-    "Hamstring stretch": dict(head=(205, 150), torso=[(120, 190), (190, 160)],
-        limbs=[[(120, 190), (180, 194), (245, 196)], [(120, 190), (90, 152), (110, 198)], [(190, 162), (220, 178), (240, 190)]],
+        limbs=[[(120, 135), (120, 182), (50, 174)], [(200, 130), (212, 165), (215, 198)], [(200, 134), (225, 168), (240, 198)]],
+        props=[roller(84, 190, 12)], caption=["Schienbein auf der Rolle,", "vom Knöchel bis unters Knie"], tag="ROLLER"),
+    "Hamstring stretch": dict(head=(192, 112), torso=[(120, 190), (174, 134)],
+        limbs=[[(120, 190), (180, 194), (245, 196)], [(120, 190), (168, 170), (160, 192)], [(172, 138), (205, 162), (236, 186)]],
         caption=["Bein gestreckt, aus der Hüfte beugen,", "Rücken flach"]),
     "Back rolls": dict(head=(74, 190), torso=[(165, 186), (98, 182)],
         limbs=[[(165, 186), (122, 128), (160, 146)], [(100, 182), (112, 154), (124, 132)]],
@@ -162,13 +210,13 @@ EXTRA = {
     "single-leg-balance": dict(head=(160, 42), torso=[(160, 60), (160, 126)],
         limbs=[[(160, 126), (158, 165), (158, 200)], [(160, 126), (198, 128), (198, 168)], [(160, 72), (128, 98), (120, 120)], [(160, 72), (192, 98), (200, 120)]]),
     "front-lunge": dict(head=(150, 46), torso=[(150, 66), (150, 124)],
-        limbs=[[(150, 124), (198, 130), (198, 198)], [(150, 124), (112, 190), (62, 194)], [(150, 76), (158, 100), (160, 118)]],
+        limbs=[[(150, 124), (198, 130), (198, 198)], [(150, 124), (112, 190), (62, 194)], [(150, 76), (136, 90), (150, 103)]],
         props=[up(262, 84, 150)]),
     "box-step-up": dict(head=(168, 40), torso=[(164, 60), (160, 118)],
-        limbs=[[(160, 118), (205, 126), (208, 160)], [(160, 118), (148, 160), (140, 200)], [(164, 70), (176, 96), (170, 114)]],
+        limbs=[[(160, 118), (205, 126), (208, 160)], [(160, 118), (148, 160), (140, 200)], [(164, 70), (148, 92), (164, 108)]],
         props=[box(188, 162, 92, 40), up(100, 160, 100)], tag="BOX"),
     "box-step-down": dict(head=(120, 28), torso=[(122, 48), (124, 98)],
-        limbs=[[(124, 98), (130, 132), (122, 166)], [(124, 98), (166, 130), (178, 198)], [(122, 58), (134, 82), (130, 96)]],
+        limbs=[[(124, 98), (130, 132), (122, 166)], [(124, 98), (166, 130), (178, 198)], [(122, 58), (107, 80), (122, 96)]],
         props=[box(80, 168, 90, 34), up(236, 100, 170)], tag="BOX"),
     "push-up": dict(head=(232, 112), torso=[(205, 130), (130, 160)],
         limbs=[[(130, 160), (62, 196)], [(205, 130), (212, 198)]], props=[up(150, 76, 118)]),
@@ -199,13 +247,80 @@ EXTRA = {
         props=[arc("M 226 168 Q 190 190 200 146")]),
     "cat-cow": dict(head=(212, 150), torso=[(104, 136), (150, 106)],
         limbs=[[(150, 106), (192, 132)], [(104, 136), (104, 198), (58, 198)], [(192, 132), (196, 198)]],
-        props=[up(150, 92, 56), up(150, 156, 190)]),
+        props=[up(150, 82, 48), up(150, 156, 190)]),
     "bird-dog": dict(head=(214, 122), torso=[(112, 132), (190, 126)],
         limbs=[[(112, 132), (112, 198), (66, 198)], [(112, 132), (62, 126), (30, 126)], [(190, 126), (192, 198)], [(190, 126), (252, 122)]]),
 }
 EXTRA["single-leg-glute-bridge-right"] = EXTRA["single-leg-glute-bridge-left"] = EXTRA["single-leg-glute-bridge"]
 EXTRA["side-plank-right"] = EXTRA["side-plank"]
 EXTRA["side-plank-left"] = dict(EXTRA["side-plank"], flip=True)
+
+
+# where each figure looks: (look, crown), see face()
+R = (0, 90)            # upright, looks to the right
+SUPINE = (90, 180)     # on the back, head on the left
+PRONE = (290, 20)      # hands and knees / plank, head on the right
+FACES = {
+    "child-s-pose": (270, 180), "world-s-greatest-stretch": ("front", 65), "couch-stretch": R, "couch-stretch-gentle": R,
+    "banded-hip-distraction": R, "glute-smash": R, "pigeon-stretch": (345, 75), "90-90": ("front", 90), "deep-squat": R,
+    "downward-dog-walk": (304, 214), "plantar-ball-roll": (335, 65), "calf-smash": R, "banded-ankle-mobilization": R,
+    "shin-roll": PRONE, "hamstring-stretch": (330, 60), "back-rolls": SUPINE, "hamstring-floss": R, "banded-hamstring-stretch": SUPINE,
+    "quad-smash": (195, 105), "deep-lunge": R, "t-spine-extension": (105, 195), "cobra": (180, 90), "open-book": SUPINE,
+    "single-leg-glute-bridge": SUPINE, "glute-bridge": SUPINE, "side-plank": ("front", 150), "single-leg-balance": R, "front-lunge": R,
+    "box-step-up": R, "box-step-down": R, "push-up": PRONE, "push-up-feet-elevated": PRONE, "single-leg-rdl": (285, 15),
+    "nordic-hamstring-curl": (213, 123), "split-jump-squat": R, "squat-jump": ("front", 90), "goblet-squat": R,
+    "2-hand-kettlebell-swing": R, "dead-bug": SUPINE, "plank-with-shoulder-taps": PRONE, "cat-cow": (240, 330), "bird-dog": (285, 15),
+}
+# what is stretched (mobility), massaged (ball, roller) or working (strength): rough on purpose
+ZONES = {
+    "child-s-pose": [zone((145, 168), (222, 172), "u")],                                                  # back, lats
+    "world-s-greatest-stretch": [zone((150, 150), (100, 172), "d", 0, .9), zone((150, 150), (183, 100), "l", .2, .9)],  # hip flexor, upper back
+    "couch-stretch": [zone((110, 150), (75, 196), "r", -.05, .85)],                                       # quad, hip flexor
+    "banded-hip-distraction": [zone((130, 150), (90, 198), "r", .05, .65)],                               # hip flexor
+    "glute-smash": [zone((150, 178), (200, 135), "d", .05, .5)],                                          # glute
+    "pigeon-stretch": [zpath("M 94 168 Q 102 148 126 150")],                                              # glute
+    "90-90": [zone((160, 192), (222, 186), "u", .15, .7), zone((160, 192), (98, 186), "u", .15, .7)],     # hips
+    "deep-squat": [zone((120, 170), (170, 150), "d", -.05, .38), zone((170, 150), (150, 198), "l", .5, .95)],  # hips / adductors, ankle
+    "downward-dog-walk": [zone((150, 78), (195, 140), "r", .3, .95), zone((195, 140), (230, 198), "r", .15, .85)],      # hamstring, calf
+    "plantar-ball-roll": [zpath("M 202 182 L 233 182")],                                                  # sole
+    "calf-smash": [zone((165, 185), (215, 188), "d", 0, .7, 9)],                                          # calf
+    "banded-ankle-mobilization": [zone((205, 148), (172, 198), "l", .35, .9)],                            # calf, Achilles
+    "shin-roll": [zone((120, 182), (50, 174), "d", .2, .85, 8)],                                          # shin
+    "hamstring-stretch": [zone((120, 190), (180, 194), "d", .15, 1.1, 8)],                                # hamstring
+    "back-rolls": [zone((165, 186), (98, 182), "d", .1, .9, 9)],                                          # back
+    "hamstring-floss": [zone((130, 140), (190, 148), "d", .35, .95)],                                     # hamstring
+    "banded-hamstring-stretch": [zone((150, 194), (185, 120), "r", .2, .95)],                             # hamstring
+    "quad-smash": [zone((160, 165), (205, 172), "d", -.05, .95)],                                         # quad
+    "deep-lunge": [zone((140, 152), (95, 175), "d", 0, .9)],                                              # hip flexor
+    "t-spine-extension": [zone((172, 184), (105, 172), "d", .5, 1.05, 9)],                                # upper back
+    "cobra": [zone((180, 192), (115, 150), "d", .2, .85)],                                                # belly, front of the hip
+    "open-book": [zone((170, 190), (100, 188), "u", .3, .8)],                                             # chest, upper back
+    "single-leg-glute-bridge": [zpath("M 146 174 Q 172 172 194 157")], "glute-bridge": [zpath("M 146 174 Q 172 172 190 157")],   # glutes
+    "side-plank": [zone((84, 130), (168, 162), "d", .2, 1.05)],                                           # obliques
+    "single-leg-balance": [glute(160, 126)],
+    "front-lunge": [zone((150, 124), (198, 130), "u", .25, .95), glute(150, 124)],                        # quad, glute
+    "box-step-up": [zone((160, 118), (205, 126), "u", .3, .95), glute(160, 118)],
+    "box-step-down": [zone((124, 98), (130, 132), "r", .4, 1.05, 9)],                                         # quad
+    "push-up": [zone((205, 130), (130, 160), "d", .12, .5), zone((205, 130), (212, 198), "l", .42, .82)],  # chest, triceps
+    "push-up-feet-elevated": [zone((205, 130), (130, 148), "d", .12, .5), zone((205, 130), (212, 198), "l", .42, .82)],
+    "single-leg-rdl": [zone((148, 118), (146, 160), "l", .2, 1)],                                         # hamstring
+    "nordic-hamstring-curl": [zone((162, 152), (186, 198), "r", 0, .8)],                                  # hamstring
+    "split-jump-squat": [zone((160, 108), (204, 118), "u", .3, .95), zone((160, 108), (118, 142), "d", .1, .9)],
+    "squat-jump": [zone((160, 104), (162, 146), "r", .15, 1), zone((160, 104), (150, 146), "l", .15, 1)],  # quads
+    "goblet-squat": [zone((124, 150), (178, 138), "u", .3, .95), glute(124, 150)],
+    "2-hand-kettlebell-swing": [glute(140, 120), zone((140, 120), (152, 160), "l", .55, 1.05)],           # glute, hamstring
+    "dead-bug": [zone((82, 194), (166, 194), "u", .3, .88)],                                              # abs
+    "plank-with-shoulder-taps": [zone((205, 132), (130, 160), "d", .3, .95)],                             # abs
+    "cat-cow": [zpath("M 106 122 Q 150 66 190 118")],                                                     # spine
+    "bird-dog": [zpath("M 80 117 Q 112 119 152 117")],                                                    # glute, lower back
+}
+
+
+def drawing(k, kw):
+    """SVG for file name k: pose plus its face and zone. The variants of an exercise share both."""
+    base = k if k in FACES else re.sub("-(right|left|gentle)$", "", k)
+    kw = {a: b for a, b in kw.items() if a != "caption"}
+    return fig(**kw, look=FACES[base], zones=ZONES[re.sub("-gentle$", "", base)])
 
 
 def main():
@@ -218,10 +333,10 @@ def main():
     if missing:
         sys.exit("no pose for: " + ", ".join(missing))
     for name in sorted(names):
-        (out / (mat.key(name) + ".svg")).write_text(fig(**{k: v for k, v in pose[name].items() if k != "caption"}), encoding="utf-8")
+        (out / (mat.key(name) + ".svg")).write_text(drawing(mat.key(name), pose[name]), encoding="utf-8")
         print(mat.key(name))
     for k, kw in EXTRA.items():
-        (out / (k + ".svg")).write_text(fig(**kw), encoding="utf-8")
+        (out / (k + ".svg")).write_text(drawing(k, kw), encoding="utf-8")
         print(k)
 
 

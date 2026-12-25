@@ -295,7 +295,16 @@ def test_graphics_are_english_and_have_no_vest_marking():
         txt = f.read_text(encoding="utf-8")
         for bad in ("WESTE", "Bank", "Sofa<", "Runde", "hoch", "WAND", "ROLLE<", "Körper", "halten"):
             assert bad not in txt, (f.name, bad)
-        assert "#ff6a1a" not in txt, f.name   # orange is not used any more (it looked like a vest)
+        assert "#ff6a1a" not in txt, f.name   # the old vest orange
+
+
+def test_every_graphic_has_a_face_and_a_marked_area():
+    files = list((Path(__file__).resolve().parent.parent / "img").glob("*.svg"))
+    assert files
+    for f in files:
+        txt = f.read_text(encoding="utf-8")
+        assert txt.count('r="2.1"') == 2, f.name      # two eyes
+        assert 'stroke="#ff7a1a"' in txt, f.name      # stretched or working area
 
 
 def test_me_equipment_and_every_workout_starts_with_a_get_ready():
