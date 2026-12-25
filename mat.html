@@ -273,7 +273,9 @@ function tick(){
 const next=()=>{cur+1>=steps.length?finish():show(cur+1)};
 $("skip").onclick=next;$("back").onclick=()=>{if(cur>0)show(cur-1)};
 $("add").onclick=()=>{const s=steps[cur];if(s&&s.dur!=null){s.extra=(s.extra||0)+10;tick()}};
-$("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt;$("pause").textContent="Pause"}else{acc=elapsedStep();paused=true;pausedAt=Date.now();$("pause").textContent="Resume"}};
+// While paused the only sensible action is Resume: it becomes the highlighted button and Next is disabled (no skipping by accident).
+function pausedUI(on){$("pause").textContent=on?"Resume":"Pause";$("pause").classList.toggle("pri",on);$("skip").classList.toggle("pri",!on);$("skip").disabled=on}
+$("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt}else{acc=elapsedStep();paused=true;pausedAt=Date.now()}pausedUI(paused)};
 $("quit").onclick=()=>{const q=$("quit");if(!q.dataset.arm){q.dataset.arm="1";q.textContent="Really quit?";setTimeout(()=>{q.dataset.arm="";q.textContent="Quit"},3000);return}
  q.dataset.arm="";q.textContent="Quit";stop();$("run").classList.add("hide");$("pick").classList.remove("hide")};
 function stop(){dropCk();document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
@@ -291,8 +293,8 @@ function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;$("plan"
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick();save()},100);
  if(ck){startedAt=new Date(ck.startedAt);pausedMs=ck.pausedMs+(Date.now()-ck.saved);steps.forEach((x,i)=>{x.extra=ck.extras[i]||0});show(Math.min(ck.cur,steps.length-1));
-  acc=ck.acc;paused=true;pausedAt=Date.now();$("pause").textContent="Resume";tick()}
- else{$("pause").textContent="Pause";show(0)}}
+  acc=ck.acc;paused=true;pausedAt=Date.now();pausedUI(true);tick()}
+ else{pausedUI(false);show(0)}}
 // exercise names of a workout, in order: warm-up ones and main ones (unique, without side / set suffix)
 function exerciseNames(w){const warm=[],main=[];w.steps.forEach(s=>{if(s.t!=="work"&&s.t!=="warm")return;
   const n=s.label.replace(/^Warm-up · /,"").split(" · ")[0],a=s.t==="warm"?warm:main;if(!a.includes(n))a.push(n)});return{warm,main}}
