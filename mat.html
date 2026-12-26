@@ -59,6 +59,7 @@ body.rest .time{color:var(--ok)}
 body.running .top{display:none}
 .cue{font-size:18px;text-align:center}.cue:empty{display:none}.cue.z3{color:var(--alert-tint-ink);font-weight:700}
 .next{font:600 clamp(22px,6vw,30px)/1.15 var(--fd);letter-spacing:.03em}.next small{display:block;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.left{display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 22px/1.1 var(--fd);font-variant-numeric:tabular-nums}.left small{font:600 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .img{display:block;margin:6px auto;max-width:100%;max-height:34vh;border-radius:8px}
 #plan>summary{cursor:pointer;font:700 15px var(--fd);letter-spacing:.14em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}#plan>summary::-webkit-details-marker{display:none}#plan>summary::after{content:"+";font-size:22px;line-height:1}#plan[open]>summary::after{content:"–"}#plan[open]>summary{margin-bottom:8px}
 #list{max-height:30vh;overflow:auto;font-size:15px}#list div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}#list div.cur{color:var(--ink);font-weight:700}#list div.done{opacity:.4;text-decoration:line-through}
@@ -149,7 +150,7 @@ body.running .top{display:none}
   <button class="dng hide" id="sndwarn" style="width:100%">🔇 Sound is blocked – tap here</button>
   <div class="card next" id="nx">–</div>
   <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
-  <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><button class="dng" id="quit">Quit</button></div>
+  <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><div class="left" role="timer"><small>Remaining time</small><span id="left">–</span></div></div>
   <button id="early" style="width:100%">Finish early and log</button>
   <details class="card" id="plan"><summary><span>Plan · <span id="pos">–</span> · <span id="tot">–</span></span></summary><div id="list"></div></details>
   </div>
@@ -265,8 +266,11 @@ document.body.classList.toggle("rest",s.t==="rest");
  else if(s.t==="rest"&&i>0)snd("done");
  listRender();tick();save(true)}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
+// time left in the whole workout: rest of this step plus all following ones, +10 s included (a manual step counts 90 s, as in the total)
+function leftTime(){const d=x=>x.dur==null?90:stepDur(x);return steps.slice(cur+1).reduce((a,x)=>a+d(x),Math.max(0,d(steps[cur])-elapsedStep()))}
 function tick(){
- const s=steps[cur];if(!s||s.dur==null)return
+ const s=steps[cur];if(!s)return;const l=fmt(leftTime());if($("left").textContent!==l)$("left").textContent=l;
+ if(s.dur==null)return
  const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);
  if(s.z3&&rem<=s.z3){$("cue").textContent="Now build up to Z3";$("cue").className="cue z3"}
  else if(rem<=3&&rem>0&&cur+1<steps.length){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
@@ -277,8 +281,6 @@ $("add").onclick=()=>{const s=steps[cur];if(s&&s.dur!=null){s.extra=(s.extra||0)
 // While paused the only sensible action is Resume: it becomes the highlighted button and Next is disabled (no skipping by accident).
 function pausedUI(on){$("pause").textContent=on?"Resume":"Pause";$("pause").classList.toggle("pri",on);$("skip").classList.toggle("pri",!on);$("skip").disabled=on}
 $("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt}else{acc=elapsedStep();paused=true;pausedAt=Date.now()}pausedUI(paused)};
-$("quit").onclick=()=>{const q=$("quit");if(!q.dataset.arm){q.dataset.arm="1";q.textContent="Really quit?";setTimeout(()=>{q.dataset.arm="";q.textContent="Quit"},3000);return}
- q.dataset.arm="";q.textContent="Quit";stop();$("run").classList.add("hide");$("pick").classList.remove("hide")};
 function stop(){dropCk();document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
 let sndChk=null;
 // A running workout is checkpointed to localStorage (every ~2 s and on every step change), so a reloaded or killed tab can resume it.

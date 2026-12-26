@@ -200,7 +200,7 @@ gives the Ten Percent Test: (LT - AeT) / LT.
 ## Mat workouts (Muscular Endurance, Core 15)
 
 `/mat` (button "Mat workouts" on the Plan screen) runs strength sessions without the treadmill, on iPhone or MacBook.
-Everything runs on timers (big countdown, rep counter, sound, wake lock); pause, +10 s and back are always available. While a workout is paused, **Resume** is the highlighted button and **Next** is disabled, so nothing is skipped by accident.
+Everything runs on timers (big countdown, rep counter, sound, wake lock); pause, +10 s and back are always available, and **Remaining time** next to them counts down the whole workout. To stop before the end use **Finish early and log**. While a workout is paused, **Resume** is the highlighted button and **Next** is disabled, so nothing is skipped by accident.
 ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up.
 
 * **ME** (Muscular Endurance, WO 1-14): exercises, load, rests and sets follow the progression table in `tcoach/mat.py`
