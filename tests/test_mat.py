@@ -165,13 +165,15 @@ def test_strength_stage3_home_with_vest():
     assert names.count("Push-up") == 8 and names.count("Nordic hamstring curl") == 3
     # every main-block and RDL set is WITH vest, Nordics come after "Vest OFF" and are NO vest
     for s in work(w):
-        assert s["cue"].startswith("NO vest" if s["label"].startswith("Nordic") else "WITH vest 8 kg")
-    assert labels.index("Vest OFF") < labels.index("Nordic hamstring curl")
+        assert s["cue"].startswith("NO vest" if s["label"].startswith(("Nordic", "Single-leg calf", "One-arm")) else "WITH vest 8 kg")
+    assert labels.index("Single-leg RDL · LEFT") < labels.index("Vest OFF") < labels.index("Single-leg calf raise · RIGHT")
+    assert names[-15:] == ["Single-leg calf raise", "Single-leg calf raise", "One-arm row", "One-arm row"] * 3 + ["Nordic hamstring curl"] * 3
+    assert any("backpack" in e for e in w["equipment"])
     assert all(s["cue"].startswith("NO vest") for s in w["steps"] if s["t"] == "warm")
     assert sum(1 for s in w["steps"] if s["dur"] == 180) == 3          # rest between 4 rounds
     pu = [s for s in work(w) if s["label"] == "Push-up"]
     assert "feet on the floor" in pu[0]["cue"] and "feet on the bench" in pu[-1]["cue"]
-    assert all(s.get("img") for s in work(w)) and 35 * 60 < w["duration_s"] < 50 * 60
+    assert all(s.get("img") for s in work(w)) and 45 * 60 < w["duration_s"] < 56 * 60
     none = mat.build("strength", rounds=3, vest=0)
     assert "Vest ON · 0 kg" not in [s["label"] for s in none["steps"]] and "Vest OFF" not in [s["label"] for s in none["steps"]]
     for bad in ({"rounds": 6}, {"rounds": 2}, {"vest": 25}, {"vest": True}):

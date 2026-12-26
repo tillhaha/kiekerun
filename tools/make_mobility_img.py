@@ -245,6 +245,12 @@ EXTRA = {
     "plank-with-shoulder-taps": dict(head=(236, 120), torso=[(205, 132), (130, 160)],
         limbs=[[(130, 160), (62, 196)], [(205, 132), (212, 198)], [(205, 132), (232, 156), (214, 164)]],
         props=[arc("M 226 168 Q 190 190 200 146")]),
+    "single-leg-calf-raise": dict(head=(160, 26), torso=[(158, 46), (156, 96)],
+        limbs=[[(156, 96), (161, 128), (158, 154), (182, 164)], [(156, 96), (148, 130), (116, 142)], [(158, 56), (182, 74), (206, 72)]],
+        props=[box(172, 168, 92, 34), up(70, 160, 100)], tag="BOX"),
+    "one-arm-row": dict(head=(214, 76), torso=[(110, 108), (190, 92)],
+        limbs=[[(110, 108), (120, 152), (108, 198)], [(190, 94), (202, 126), (206, 158)], [(110, 108), (98, 154), (80, 198)], [(188, 94), (150, 74), (152, 118)]],
+        props=[box(186, 162, 92, 40), f'<rect x="139" y="122" width="26" height="34" rx="7" fill="#9fd3df" stroke="{TEAL}" stroke-width="3"/>', up(50, 160, 110)], tag="BACKPACK"),
     # seen from above, lying on the mat
     "windshield-wiper": dict(head=(160, 38), torso=[(160, 60), (160, 116)],
         limbs=[[(160, 116), (208, 122), (256, 128)], [(160, 116), (206, 132), (252, 142)], [(160, 66), (122, 68), (84, 66)], [(160, 66), (198, 68), (236, 66)]],
@@ -277,7 +283,7 @@ FACES = {
     "single-leg-glute-bridge": SUPINE, "glute-bridge": SUPINE, "side-plank": ("front", 150), "single-leg-balance": R, "front-lunge": R,
     "box-step-up": R, "box-step-down": R, "push-up": PRONE, "push-up-feet-elevated": PRONE, "single-leg-rdl": (285, 15),
     "nordic-hamstring-curl": (213, 123), "split-jump-squat": R, "squat-jump": ("front", 90), "goblet-squat": R,
-    "2-hand-kettlebell-swing": R, "dead-bug": SUPINE, "plank-with-shoulder-taps": PRONE, "windshield-wiper": ("front", 90), "kayaker": R, "cat-cow": (240, 330), "bird-dog": (285, 15),
+    "2-hand-kettlebell-swing": R, "dead-bug": SUPINE, "plank-with-shoulder-taps": PRONE, "windshield-wiper": ("front", 90), "single-leg-calf-raise": R, "one-arm-row": (300, 30), "kayaker": R, "cat-cow": (240, 330), "bird-dog": (285, 15),
 }
 # what is stretched (mobility), massaged (ball, roller) or working (strength): rough on purpose
 ZONES = {
@@ -319,6 +325,8 @@ ZONES = {
     "2-hand-kettlebell-swing": [glute(140, 120), zone((140, 120), (152, 160), "l", .55, 1.05)],           # glute, hamstring
     "dead-bug": [zone((82, 194), (166, 194), "u", .3, .88)],                                              # abs
     "plank-with-shoulder-taps": [zone((205, 132), (130, 160), "d", .3, .95)],                             # abs
+    "single-leg-calf-raise": [zone((161, 128), (158, 154), "l", .1, 1)],                                  # calf, Achilles
+    "one-arm-row": [zone((190, 92), (110, 108), "u", .1, .85)],                                           # upper back, lats
     "windshield-wiper": [zone((160, 60), (160, 116), "l", .3, .95), zone((160, 60), (160, 116), "r", .3, .95)],   # obliques
     "kayaker": [zone((134, 186), (106, 118), "r", .22, .68)],                                             # obliques
     "cat-cow": [zpath("M 106 122 Q 150 66 190 118")],                                                     # spine

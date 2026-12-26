@@ -106,7 +106,7 @@ WRITE_TOOLS = [
                     "kind 'me' = Muscular Endurance with wo 1-14 (the progression: load, rests and exercises per WO are built in; "
                     "optional sets 4-8), kind 'core15' = Core 15 (rounds 2-4, default 3; hard=true for 45 s/5 s) or kind "
                     "'strength' = Uphill Athlete Stage 3 at home with a weight vest (rounds 3-5, default 4; vest = kg, default 8, "
-                    "0 = none): step-up, push-up, step-down, push-up, lunge per round, then single-leg RDL and Nordic curls, or "
+                    "0 = none): step-up, push-up, step-down, push-up, lunge per round, then single-leg RDL, calf raise + one-arm row (loaded backpack) and Nordic curls, or "
                     "'mobility' = the mobility library with m 1-5 (M1 Hips, M2 Calves/ankles/feet, M3 Hamstrings/glutes/back, "
                     "M4 Quads and downhill recovery, M5 Full-body reset; about 18-21 min with ball, roller and band). "
                     "KiekeRun runs it with timers from the marker line it writes into the description. "
