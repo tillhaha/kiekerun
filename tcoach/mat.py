@@ -132,13 +132,14 @@ ST_ROUND = [  # in order; the push-up follows the step-up and the step-down
     ("Front lunge", 6, 3.0, "Controlled, stop the back knee just above the floor"),
 ]
 ST_ROUND_REST = 180
-ST_RDL = ("Single-leg RDL", 3, 6, 4.0, "Hips back, flat back, standing knee slightly bent")   # name, sets, reps, seconds per rep, cue
-ST_PAIR_SETS = 3   # calf raise and row alternate: one rests while the other works
-ST_PAIR = [  # name, reps per side, seconds per rep, cue
-    ("Single-leg calf raise", 12, 3.0, "Toes on the box edge, 1 s up, 2 s down. Harder: hold the backpack"),
-    ("One-arm row", 10, 2.5, "Free hand on the box, flat back, pull the backpack to the hip"),
+# Second part: one circuit without the vest. Hamstring exercises (RDL, Nordic) are never back to back, so the rests can be short.
+ST_CIRCUIT_ROUNDS, ST_CIRCUIT_CHANGE, ST_CIRCUIT_REST = 3, 15, 45
+ST_CIRCUIT = [  # name, reps (per side), seconds per rep, unilateral, cue
+    ("Single-leg RDL", 6, 4.0, True, "Backpack in both hands, hips back, flat back, standing knee slightly bent"),
+    ("One-arm row", 10, 2.5, True, "Free hand on the box, flat back, pull the backpack to the hip"),
+    ("Nordic hamstring curl", 4, 6.0, False, "Feet hooked under the sofa, fall forward as slowly as you can, push back with the arms"),
+    ("Single-leg calf raise", 12, 3.0, True, "Toes on the box edge, 1 s up, 2 s down. Harder: hold the backpack"),
 ]
-ST_NORDIC = ("Nordic hamstring curl", 3, 4, 6.0, "Feet hooked under the sofa, fall forward as slowly as you can, push back with the arms")
 
 
 def _vest(on: bool, kg: int) -> str:
@@ -183,36 +184,25 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
                           set=f"{r}/{rounds}", load=_vest(True, vest))
                 w["img"] = pu_img
                 steps.append(w)
-
-    def both_sides(name, reps, t, on, cue, set_):
-        for si, side in enumerate(("right", "left")):
-            if si:
-                steps.append(_step("rest", f"Switch side · {name}", 10))
-            steps.append(_step("work", f"{name} · {side.upper()}", reps * t, cue=f"{_vest(on, vest)} · {cue}",
-                               reps=reps, tempo=t, set=set_, load=_vest(on, vest)))
-
-    name, sets, reps, t, cue = ST_RDL
-    for n in range(1, sets + 1):
-        steps.append(_step("rest", f"Next: {name}" if n == 1 else f"Rest · {name} set {n}/{sets}", 90 if n == 1 else 60, cue=cue))
-        both_sides(name, reps, t, True, cue, f"{n}/{sets}")
     if vest:
-        steps.append(_step("rest", "Vest OFF", 30, cue="Take the weight vest off now"))
-    for n in range(1, ST_PAIR_SETS + 1):
-        for i, (name, reps, t, cue) in enumerate(ST_PAIR):
+        steps.append(_step("rest", "Vest OFF", 45, cue=f"Take the weight vest off, then a circuit: {ST_CIRCUIT_ROUNDS} rounds, short rests"))
+    for r in range(1, ST_CIRCUIT_ROUNDS + 1):
+        for i, (name, reps, t, uni, cue) in enumerate(ST_CIRCUIT):
             if i:
-                steps.append(_step("rest", f"Next: {name}", 15, cue=cue))
+                steps.append(_step("rest", f"Next: {name}", ST_CIRCUIT_CHANGE, cue=cue))
+            elif r > 1:
+                steps.append(_step("rest", f"Rest · round {r}/{ST_CIRCUIT_ROUNDS} next: {name}", ST_CIRCUIT_REST, cue=cue))
             else:
-                steps.append(_step("rest", f"Next: {name}" if n == 1 else f"Rest · {name} set {n}/{ST_PAIR_SETS}", 45, cue=cue))
-            both_sides(name, reps, t, False, cue, f"{n}/{ST_PAIR_SETS}")
-    name, sets, reps, t, cue = ST_NORDIC
-    for n in range(1, sets + 1):
-        steps.append(_step("rest", f"Next: {name}" if n == 1 else f"Rest · {name} set {n}/{sets}", 90 if n == 1 else 60, cue=cue))
-        steps.append(_step("work", name, reps * t, cue=f"{_vest(False, vest)} · {cue}", reps=reps, tempo=t,
-                           set=f"{n}/{sets}", load=_vest(False, vest)))
+                steps.append(_step("rest", f"Next: {name}", ST_CIRCUIT_CHANGE if vest else ST_CIRCUIT_REST, cue=cue))
+            for si, side in enumerate(("right", "left") if uni else (None,)):
+                if si:
+                    steps.append(_step("rest", f"Switch side · {name}", 10))
+                steps.append(_step("work", name + (f" · {side.upper()}" if side else ""), reps * t, cue=f"{_vest(False, vest)} · {cue}",
+                                   reps=reps, tempo=t, set=f"{r}/{ST_CIRCUIT_ROUNDS}", load=_vest(False, vest)))
     equipment = ["Yoga mat", "Box or sturdy step (step-up, step-down, feet-up push-ups, calf raise)"]
     if vest:
         equipment.append(f"Weight vest {vest} kg")
-    equipment.append("Loaded backpack, about 10 kg (one-arm row)")
+    equipment.append("Loaded backpack, about 10 kg (RDL, one-arm row)")
     equipment.append("Sofa to hook your feet under (Nordic curls)")
     return {"kind": "strength", "name": "Strength Stage 3 (home)", "rounds": rounds, "vest": vest, "equipment": equipment,
             "note": f"Weight vest {vest} kg; last rep should feel like 2 more were possible" if vest else "No vest",
@@ -408,9 +398,9 @@ def overview(w: dict) -> str:
                  f"{w['rounds']} rounds (WITH vest), 3 min rest between rounds:",
                  "- Box step-up 6/leg", "- Push-up 8 (first half of the rounds feet on the floor, then feet on the bench)",
                  "- Box step-down 6/leg, 3 s lowering", "- Push-up 8", "- Front lunge 6/leg",
-                 "Then:", "- Single-leg RDL 3 x 6/leg (WITH vest)",
-                 "- Vest OFF: 3 x single-leg calf raise 12/leg + one-arm row 10/side (loaded backpack), alternating",
-                 "- Nordic hamstring curl 3 x 4"]
+                 "Vest OFF, then 3 rounds as a circuit, 15 s between exercises, 45 s between rounds:",
+                 "- Single-leg RDL 6/leg (loaded backpack)", "- One-arm row 10/side (loaded backpack)",
+                 "- Nordic hamstring curl 4", "- Single-leg calf raise 12/leg"]
     else:
         lines = [f"Core 15: {w['rounds']} rounds, " + ("45 s work / 5 s change" if w["hard"] else "40 s work / 10 s change")]
         lines += ["- " + n for n, _, _ in CORE_EX]
