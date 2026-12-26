@@ -52,9 +52,8 @@ def test_core15_structure():
     assert len(work(w)) == 18 and {s["dur"] for s in work(w)} == {40}
     assert w["steps"][-1]["t"] == "work"                            # no trailing change
     assert w["duration_s"] == 1045
-    bridge = [s for s in work(w) if "glute bridge" in s["label"]]
-    assert [s["label"].split()[-1] for s in bridge] == ["right", "left"] * 3     # full 40 s per side
-    assert all("hold 2 s" in s["cue"] and "lower for 3 s" in s["cue"] and "Optional" in s["cue"] for s in bridge)
+    assert [s["label"] for s in work(w)][:6] == ["Dead bug", "Side plank right", "Side plank left", "Windshield wiper",
+                                                 "Plank with shoulder taps", "Kayaker"]      # stability and rotation
     h = mat.core15_workout(2, hard=True)
     assert len(work(h)) == 12 and {s["dur"] for s in work(h)} == {45}
 

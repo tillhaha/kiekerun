@@ -61,12 +61,12 @@ def face(cx, cy, look, crown):
     return "".join(out)
 
 
-def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=False, look=None, zones=()):
+def fig(head, torso, limbs, props=(), caption="", tag=None, wall=False, flip=False, look=None, zones=(), ground=True):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
          f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
          f'<path d="M0,0 L10,5 L0,10 z" fill="{TEAL}"/></marker></defs>',
          f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>',
-         f'<line x1="20" y1="{GROUND}" x2="300" y2="{GROUND}" stroke="{INK}" stroke-width="3" opacity=".35"/>']
+         f'<line x1="20" y1="{GROUND}" x2="300" y2="{GROUND}" stroke="{INK}" stroke-width="3" opacity=".35"/>' if ground else ""]
     if flip:
         s.append('<g transform="translate(320,0) scale(-1,1)">')
     if wall:
@@ -245,13 +245,21 @@ EXTRA = {
     "plank-with-shoulder-taps": dict(head=(236, 120), torso=[(205, 132), (130, 160)],
         limbs=[[(130, 160), (62, 196)], [(205, 132), (212, 198)], [(205, 132), (232, 156), (214, 164)]],
         props=[arc("M 226 168 Q 190 190 200 146")]),
+    # seen from above, lying on the mat
+    "windshield-wiper": dict(head=(160, 38), torso=[(160, 60), (160, 116)],
+        limbs=[[(160, 116), (208, 122), (256, 128)], [(160, 116), (206, 132), (252, 142)], [(160, 66), (122, 68), (84, 66)], [(160, 66), (198, 68), (236, 66)]],
+        props=[f'<rect x="112" y="12" width="96" height="188" rx="8" fill="#e3dccb"/>',
+               f'<g opacity=".22">{pl([(160, 116), (112, 122), (64, 128)])}{pl([(160, 116), (114, 132), (68, 142)])}</g>',
+               arc("M 84 160 Q 160 206 238 160")], ground=False),
+    "kayaker": dict(head=(98, 92), torso=[(134, 186), (106, 118)],
+        limbs=[[(134, 186), (184, 148), (232, 166)], [(108, 124), (140, 140), (170, 130)]],
+        props=[arc("M 214 124 Q 200 84 146 98")]),
     "cat-cow": dict(head=(212, 150), torso=[(104, 136), (150, 106)],
         limbs=[[(150, 106), (192, 132)], [(104, 136), (104, 198), (58, 198)], [(192, 132), (196, 198)]],
         props=[up(150, 82, 48), up(150, 156, 190)]),
     "bird-dog": dict(head=(214, 122), torso=[(112, 132), (190, 126)],
         limbs=[[(112, 132), (112, 198), (66, 198)], [(112, 132), (62, 126), (30, 126)], [(190, 126), (192, 198)], [(190, 126), (252, 122)]]),
 }
-EXTRA["single-leg-glute-bridge-right"] = EXTRA["single-leg-glute-bridge-left"] = EXTRA["single-leg-glute-bridge"]
 EXTRA["side-plank-right"] = EXTRA["side-plank"]
 EXTRA["side-plank-left"] = dict(EXTRA["side-plank"], flip=True)
 
@@ -269,7 +277,7 @@ FACES = {
     "single-leg-glute-bridge": SUPINE, "glute-bridge": SUPINE, "side-plank": ("front", 150), "single-leg-balance": R, "front-lunge": R,
     "box-step-up": R, "box-step-down": R, "push-up": PRONE, "push-up-feet-elevated": PRONE, "single-leg-rdl": (285, 15),
     "nordic-hamstring-curl": (213, 123), "split-jump-squat": R, "squat-jump": ("front", 90), "goblet-squat": R,
-    "2-hand-kettlebell-swing": R, "dead-bug": SUPINE, "plank-with-shoulder-taps": PRONE, "cat-cow": (240, 330), "bird-dog": (285, 15),
+    "2-hand-kettlebell-swing": R, "dead-bug": SUPINE, "plank-with-shoulder-taps": PRONE, "windshield-wiper": ("front", 90), "kayaker": R, "cat-cow": (240, 330), "bird-dog": (285, 15),
 }
 # what is stretched (mobility), massaged (ball, roller) or working (strength): rough on purpose
 ZONES = {
@@ -311,6 +319,8 @@ ZONES = {
     "2-hand-kettlebell-swing": [glute(140, 120), zone((140, 120), (152, 160), "l", .55, 1.05)],           # glute, hamstring
     "dead-bug": [zone((82, 194), (166, 194), "u", .3, .88)],                                              # abs
     "plank-with-shoulder-taps": [zone((205, 132), (130, 160), "d", .3, .95)],                             # abs
+    "windshield-wiper": [zone((160, 60), (160, 116), "l", .3, .95), zone((160, 60), (160, 116), "r", .3, .95)],   # obliques
+    "kayaker": [zone((134, 186), (106, 118), "r", .22, .68)],                                             # obliques
     "cat-cow": [zpath("M 106 122 Q 150 66 190 118")],                                                     # spine
     "bird-dog": [zpath("M 80 117 Q 112 119 152 117")],                                                    # glute, lower back
 }

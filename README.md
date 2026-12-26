@@ -206,7 +206,7 @@ ME has no warm-up step (done by hand); Core 15 starts with its own 2 min warm-up
 * **ME** (Muscular Endurance, WO 1-14): exercises, load, rests and sets follow the progression table in `tcoach/mat.py`
   (from the training principles doc). Time per set of 10 is doubled compared with the book (20 s; goblet squat 30 s).
   Box step-up and front lunge: right side, switch pause, left side. Goblet squat and kettlebell swing join from WO 4.
-* **Core 15**: 2 min warm-up (4 x 30 s, 5 s in between, 10 s before the first exercise), 3 rounds of 6 exercises (side plank and single-leg glute bridge per side), about 17 min, 40 s work / 10 s change (hard: 45/5, 2-4 rounds).
+* **Core 15**: 2 min warm-up (4 x 30 s, 5 s in between, 10 s before the first exercise), 3 rounds of 6 exercises (dead bug, side plank right and left, windshield wiper, plank with shoulder taps, kayaker), about 17 min, 40 s work / 10 s change (hard: 45/5, 2-4 rounds).
 * **Planning:** the planner writes a calendar entry (WeightTraining) whose description starts with the marker line
   `KiekeRun: me wo=5 sets=6` or `KiekeRun: core15 rounds=3`. MCP tools: `save_mat_workout` (write) and `get_mat_progress`
   (read: last done and already planned WO, next ME WO). `GET /api/planned` returns such entries as `where: "mat"`, so the page
