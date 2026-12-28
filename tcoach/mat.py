@@ -5,7 +5,6 @@ A planned calendar entry carries a one-line marker in its description, e.g.
     KiekeRun: core15 rounds=3
     KiekeRun: strength rounds=4 vest=8
     KiekeRun: mobility m=3
-    KiekeRun: calves rounds=2
 The page turns the marker into timed steps (everything runs on timers). The progression lives here, so
 the planner (Claude) only writes the marker, and the page can rebuild the exact same session.
 """
@@ -14,7 +13,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-KINDS = ("me", "core15", "strength", "mobility", "calves")
+KINDS = ("me", "core15", "strength", "mobility")
 ME_REPS = 10
 LEAD_IN_S = 10   # "get ready" countdown before the first exercise of every workout
 
@@ -210,34 +209,6 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
             "steps": steps, "duration_s": sum(s["dur"] or 0 for s in steps)}
 
 
-# ---- Calves and hips: short add-on after an easy run, twice a week (doc: "Calves & Achilles", "Hip & lateral stability") ----
-# calves and hips alternate, so there are only change-over pauses: name, reps per side (None = hold), seconds per rep / hold, cue
-CALVES_EX = [
-    ("Single-leg calf raise", 12, 3.0, "Knee straight, toes on the step edge, 1 s up, 2 s down. Harder: hold a backpack"),
-    ("Single-leg glute bridge", 12, 4.0, "Push up through the heel, hold 2 s at the top, hips level"),
-    ("Bent-knee calf raise", 12, 3.0, "Knee bent all the time, toes on the step edge, 1 s up, 2 s down"),
-    ("Single-leg balance", None, 45, "Hips level, knee soft. Harder: close your eyes"),
-]
-CALVES_SWITCH_S, CALVES_CHANGE_S = 5, 10
-
-
-def calves_workout(rounds: int = 2) -> dict:
-    if not isinstance(rounds, int) or isinstance(rounds, bool) or not 1 <= rounds <= 3:
-        raise ValueError("rounds must be 1-3")
-    steps = []
-    for r in range(1, rounds + 1):
-        for name, reps, t, cue in CALVES_EX:
-            steps.append(_step("rest", f"Next: {name}", LEAD_IN_S if not steps else CALVES_CHANGE_S, cue=cue))
-            for si, side in enumerate(("right", "left")):
-                if si:
-                    steps.append(_step("rest", f"Switch side · {name}", CALVES_SWITCH_S))
-                steps.append(_step("work", f"{name} · {side.upper()}", reps * t if reps else t, cue=cue, reps=reps,
-                                   tempo=t if reps else None, set=f"{r}/{rounds}"))
-    return {"kind": "calves", "name": "Calves and hips", "rounds": rounds, "note": "Best right after an easy run, not the day before a long run",
-            "equipment": ["Stair, curb or box edge (calf raises)", "Yoga mat", "Wall or rail to hold on to (calf raises)"],
-            "steps": steps, "duration_s": sum(s["dur"] or 0 for s in steps)}
-
-
 # ---- Mobility library M1-M5 (from the "Mobility" tab of the training principles doc) ---------------------
 # name, total seconds (both sides together), unilateral, dose hint shown in the cue
 MOB = {
@@ -347,13 +318,11 @@ def build(kind: str, **kw) -> dict:
         return strength_workout(kw.get("rounds") or 4, 8 if kw.get("vest") is None else kw.get("vest"))
     if kind == "mobility":
         return mobility_workout(kw.get("m"))
-    if kind == "calves":
-        return calves_workout(2 if kw.get("rounds") is None else kw.get("rounds"))
-    raise ValueError("kind must be me, core15, strength, mobility or calves")
+    raise ValueError("kind must be me, core15, strength or mobility")
 
 
 # ---- calendar marker --------------------------------------------------------------------
-MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15|strength|mobility|calves)\b(.*)$", re.I | re.M)
+MARKER = re.compile(r"^\s*KiekeRun:\s*(me|core15|strength|mobility)\b(.*)$", re.I | re.M)
 
 
 def marker(kind: str, **kw) -> str:
@@ -400,8 +369,6 @@ def loose_mobility_ms(name: str | None, desc: str | None) -> list[int]:
 def title(kind: str, **kw) -> str:
     if kind == "mobility":
         return MOB[kw["m"]][0]
-    if kind == "calves":
-        return "Calves and hips"
     return f"ME WO {kw['wo']}" if kind == "me" else "Core 15" if kind == "core15" else "Strength Stage 3 (home)"
 
 
@@ -424,17 +391,14 @@ def overview(w: dict) -> str:
             per = tot / 2 if uni else tot
             d = f"{per:g} s" if per < 60 or per % 60 else f"{per / 60:g} min"
             lines.append(f"- {'Flow: ' if w['m'] == 5 and i == 0 else ''}{n} {d}{' per side' if uni else ''}")
-    elif w["kind"] == "calves":
-        lines = [f"Calves and hips: {w['rounds']} round{'s' if w['rounds'] > 1 else ''}, no weight, only short changes. {w['note']}"]
-        lines += [f"- {n}, {'knee straight, ' if n == 'Single-leg calf raise' else ''}{f'{reps}/leg' if reps else f'{t:g} s/leg'}" for n, reps, t, _ in CALVES_EX]
     elif w["kind"] == "strength":
         v = w["vest"]
         lines = [f"Strength Stage 3 at home: {w['rounds']} rounds, weight vest {v} kg" if v else f"Strength Stage 3 at home: {w['rounds']} rounds, no vest",
-                 "Warm-up (NO vest): single-leg glute bridge 12/side, side plank 30 s/side, single-leg balance 30 s/side, front lunge 5/leg",
-                 f"{w['rounds']} rounds (WITH vest), 3 min rest between rounds:",
+                 ("Warm-up (NO vest)" if v else "Warm-up") + ": single-leg glute bridge 12/side, side plank 30 s/side, single-leg balance 30 s/side, front lunge 5/leg",
+                 f"{w['rounds']} rounds{' (WITH vest)' if v else ''}, 3 min rest between rounds:",
                  "- Box step-up 6/leg", "- Push-up 8 (first half of the rounds feet on the floor, then feet on the bench)",
                  "- Box step-down 6/leg, 3 s lowering", "- Push-up 8", "- Front lunge 6/leg",
-                 "Vest OFF, then 3 rounds as a circuit, 15 s between exercises, 45 s between rounds:",
+                 ("Vest OFF, then" if v else "Then") + " 3 rounds as a circuit, 15 s between exercises, 45 s between rounds:",
                  "- Single-leg RDL 6/leg (loaded backpack)", "- One-arm row 10/side (loaded backpack)",
                  "- Nordic hamstring curl 4", "- Single-leg calf raise 12/leg"]
     else:
@@ -447,8 +411,7 @@ def progress(cl, today: str) -> dict:
     """Last done and already planned ME WO / Core sessions, found by the marker in activities and calendar."""
     t = datetime.strptime(today, "%Y-%m-%d").date()
     out = {"me": {"last_done": None, "planned": []}, "core15": {"last_done": None, "planned": []},
-           "strength": {"last_done": None, "planned": []}, "mobility": {"last_done": None, "planned": []},
-           "calves": {"last_done": None, "planned": []}}
+           "strength": {"last_done": None, "planned": []}, "mobility": {"last_done": None, "planned": []}}
     acts = cl.list_activities((t - timedelta(days=200)).isoformat(), today, fields="id,name,description,start_date_local")
     for a in sorted(acts, key=lambda x: str(x.get("start_date_local"))):
         mk = parse_marker(a.get("description"))

@@ -81,7 +81,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": _RANGE}},
     {"name": "get_mat_progress",
      "description": "Progress of the mat workouts in KiekeRun: for 'me' (Muscular Endurance, WO 1-14, one block of 8-14 weekly "
-                    "sessions), 'core15', 'strength', 'mobility' and 'calves' the last done session (from activities) and the already planned ones (from the calendar), "
+                    "sessions), 'core15', 'strength' and 'mobility' the last done session (from activities) and the already planned ones (from the calendar), "
                     "plus next_wo for ME. Use it before planning a week so the progression continues (WO + 1 per weekly session; "
                     "after a missed week go back two WOs; recovery weeks: Core with 2 rounds).",
      "inputSchema": {"type": "object", "properties": {}}},
@@ -108,15 +108,13 @@ WRITE_TOOLS = [
                     "'strength' = Uphill Athlete Stage 3 at home with a weight vest (rounds 3-5, default 4; vest = kg, default 8, "
                     "0 = none): step-up, push-up, step-down, push-up, lunge per round, then without the vest 3 circuit rounds of single-leg RDL, one-arm row (both with a loaded backpack), Nordic curl and calf raise, or "
                     "'mobility' = the mobility library with m 1-5 (M1 Hips, M2 Calves/ankles/feet, M3 Hamstrings/glutes/back, "
-                    "M4 Quads and downhill recovery, M5 Full-body reset; about 18-21 min with ball, roller and band), or "
-                    "'calves' = Calves and hips, the short calf / Achilles and hip stability block after an easy run, planned twice a week "
-                    "(rounds 1-3, default 2, about 13 min, no weight; the strength workout already counts as one of the two). "
+                    "M4 Quads and downhill recovery, M5 Full-body reset; about 18-21 min with ball, roller and band). "
                     "KiekeRun runs it with timers from the marker line it writes into the description. "
                     "Saving the same name on the same day updates it in place. Use get_mat_progress first to pick the next WO.",
      "inputSchema": {"type": "object", "required": ["date", "kind"], "properties": {
-         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15", "strength", "mobility", "calves"]},
+         "date": _DATE, "kind": {"type": "string", "enum": ["me", "core15", "strength", "mobility"]},
          "wo": {"type": "integer", "minimum": 1, "maximum": 14}, "sets": {"type": "integer", "minimum": 4, "maximum": 8},
-         "rounds": {"type": "integer", "minimum": 1, "maximum": 5}, "hard": {"type": "boolean"},
+         "rounds": {"type": "integer", "minimum": 2, "maximum": 5}, "hard": {"type": "boolean"},
          "vest": {"type": "integer", "minimum": 0, "maximum": 20, "description": "strength only: weight vest in kg"},
          "m": {"type": "integer", "minimum": 1, "maximum": 5, "description": "mobility only: M1-M5"},
          "notes": {"type": "string", "maxLength": 1000}}},

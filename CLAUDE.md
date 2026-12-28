@@ -11,7 +11,7 @@ Details are in `README.md`, the data flow in `docs/FLOW.md`.
 
 ## Interface
 - Keep screens dense: no empty space above the picture, short titles, cues of two lines at most on a phone.
-- A change to one mat workout screen applies to all kinds (ME, Core 15, Strength, Mobility, Calves and hips).
+- A change to one mat workout screen applies to all four kinds (ME, Core 15, Strength, Mobility).
 - Every mat workout starts with a "Get ready" screen that lists the equipment. Countdowns beep at 3, 2, 1 and 0; there are no tones per repetition.
 - RPE and feel are asked for runs only, not for mat workouts.
 - Themes: `volt` (light) and `night` (soft dark blue). Check both.

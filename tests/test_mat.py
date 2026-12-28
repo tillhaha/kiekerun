@@ -179,6 +179,8 @@ def test_strength_stage3_home_with_vest():
     assert all(s.get("img") for s in work(w)) and 43 * 60 < w["duration_s"] < 49 * 60
     none = mat.build("strength", rounds=3, vest=0)
     assert "Vest ON · 0 kg" not in [s["label"] for s in none["steps"]] and "Vest OFF" not in [s["label"] for s in none["steps"]]
+    assert "vest" not in mat.overview(none).lower().replace("no vest", "", 1)     # calendar text without a vest does not mention putting it on or off
+    assert "4 rounds (WITH vest)" in mat.overview(w) and "Vest OFF, then 3 rounds" in mat.overview(w)
     for bad in ({"rounds": 6}, {"rounds": 2}, {"vest": 25}, {"vest": True}):
         with pytest.raises(ValueError):
             mat.build("strength", **({"rounds": 4, "vest": 8} | bad))
@@ -348,37 +350,3 @@ def test_mat_upload_retry_does_not_create_a_second_activity(make3):
     c, _ = make3({("GET", "/activities"): FakeResp(200, [{"id": "i90", "external_id": ext}]), ("POST", "/activities/manual"): post})
     r = c.post("/api/mat/upload", json=body, headers=AUTH).json()
     assert r["ok"] and r["id"] == "i90" and r["duplicate"] and len(created) == 1
-
-
-def test_calves_and_hips():
-    w = mat.build("calves")
-    assert w["kind"] == "calves" and w["rounds"] == 2 and 10 * 60 < w["duration_s"] < 14 * 60
-    names = [s["label"].split(" · ")[0] for s in work(w)]
-    assert names == [n for n in ("Single-leg calf raise", "Single-leg glute bridge", "Bent-knee calf raise", "Single-leg balance") for _ in "RL"] * 2
-    assert w["steps"][0]["label"] == "Next: Single-leg calf raise" and w["steps"][0]["dur"] == 10     # get-ready first
-    assert max(s["dur"] for s in w["steps"] if s["t"] == "rest") == 10 and w["equipment"]
-    kind, kw = mat.parse_marker(mat.marker("calves", rounds=1) + "\n" + mat.overview(w))
-    assert (kind, kw) == ("calves", {"rounds": 1}) and mat.title(kind, **kw) == w["name"]
-    for bad in (0, 4, True):
-        with pytest.raises(ValueError):
-            mat.build("calves", rounds=bad)
-
-
-def test_calves_plan_run_and_upload(monkeypatch, make3, tmp_path):
-    monkeypatch.setenv("KIEKERUN_IMG_DIR", str(tmp_path))
-    seen = {}
-
-    def manual(kw):
-        seen.update(kw["json"])
-        return FakeResp(200, {"id": "i91"})
-    ev = {"id": 12, "name": "Calves and hips", "start_date_local": "2026-12-29T00:00:00", "description": "KiekeRun: calves rounds=2\nCalves"}
-    c, _ = make3({("GET", "/events"): FakeResp(200, [ev]), ("POST", "/activities/manual"): manual})
-    it = c.get("/api/planned?date=2026-12-29", headers=AUTH).json()["items"][0]
-    assert it["where"] == "mat" and it["mat"]["kind"] == "calves" and it["event_id"] == 12
-    w = c.get("/api/mat/workout?kind=calves&rounds=3", headers=AUTH).json()
-    assert w["rounds"] == 3
-    for img in {s["img"] for s in w["steps"] if s.get("img")}:
-        assert c.get(f"/api/mat/img/{img}", headers=AUTH).status_code == 200, img
-    r = c.post("/api/mat/upload", headers=AUTH, json={"kind": "calves", "rounds": 2, "started_at": "2026-12-29T09:00:00Z", "duration_s": 780})
-    assert r.status_code == 200 and r.json()["ok"]
-    assert seen["name"] == "Calves and hips" and seen["description"].startswith("KiekeRun: calves rounds=2") and seen["paired_event_id"] == 12
