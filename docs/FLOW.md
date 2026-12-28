@@ -1,8 +1,8 @@
 # KiekeRun: Datenfluss
 
-Stand: 16.10.2026
+Stand: 28.12.2026
 
-Claude = Coach, intervals.icu = zentrale Datenablage, Planer und Analyse, KiekeRun = Laufband-Runner,
+Claude = Coach, intervals.icu = zentrale Datenablage, Planer und Analyse, KiekeRun = Laufband-Runner und Mat-Workouts (`/mat`),
 Garmin fenix 9 Pro = Uhr für draußen. Strava ist von intervals.icu getrennt, es gibt keinen Strava-Import mehr.
 
 ## Gesamtübersicht
@@ -58,6 +58,8 @@ Garmin fenix 9 Pro = Uhr für draußen. Strava ist von intervals.icu getrennt, e
 
 Nummerierung: 1 bis 8 beschreiben den Weg einer Laufband-Einheit, 9 das Zurücklesen durch den Coach.
 Outdoor-Einheiten laufen ohne KiekeRun: Kalender, Garmin Connect, Uhr, und die Aktivität zurück nach intervals.icu.
+Mat-Einheiten (ME, Core 15, Strength, Mobility) laufen in KiekeRun auf iPhone oder MacBook, ohne Laufband und Puls, siehe unten.
+Der Kasten "Backend: /mcp" zeigt nur die wichtigsten Lese-Tools, die vollständige Liste steht unter "Connector-Tools".
 
 ## Ablauf einer Laufband-Einheit
 
@@ -88,6 +90,18 @@ Outdoor-Einheiten laufen ohne KiekeRun: Kalender, Garmin Connect, Uhr, und die A
    |                |   /activity   |                    |
    |                |               |--- Ergebnis ------>|
 ```
+
+## Ablauf einer Mat-Einheit
+
+1. Claude liest mit `get_mat_progress` den Stand (nächstes ME-WO, letzte Core-, Strength- und Mobility-Einheit) und plant mit `save_mat_workout`.
+   Der Kalendereintrag (WeightTraining) beginnt mit einer Markerzeile, z. B. `KiekeRun: strength rounds=4 vest=8`.
+2. KiekeRun zeigt den Eintrag auf der Wochenseite und auf `/mat`. **Start** öffnet den Get-ready-Screen mit Dauer, Equipment und Übungen.
+3. Das Backend baut die Schritte aus dem Marker (`tcoach/mat.py`), der Browser führt sie mit Timer, Tönen und Zeichnungen aus.
+   Der Stand liegt im Browser, ein unterbrochenes Workout lässt sich fortsetzen.
+4. Nach dem Ende gibt es nur eine Notiz, kein RPE und kein Gefühl. `POST /api/mat/upload` legt die Aktivität in intervals.icu an und
+   verknüpft sie mit dem geplanten Eintrag. Klappt der Upload nicht, bleibt das Workout auf dem Gerät, bis es hochgeladen oder verworfen wird.
+
+"Core Legs Glutes" im Gym läuft über die Garmin, nicht über `/mat`.
 
 ## Ablauf: Coach liest die Ergebnisse
 
@@ -129,15 +143,25 @@ Outdoor-Einheiten laufen ohne KiekeRun: Kalender, Garmin Connect, Uhr, und die A
 | RPE, Gefühl, Karbs, Notiz | Tito | Feedback-Popup | `icu_rpe`, `feel`, `carbs_ingested`, `description` |
 | Outdoor-Lauf (Ist) | Garmin fenix 9 Pro | Garmin Connect, Sync | intervals.icu-Aktivität |
 | Wellness (HRV, Schlaf, Ruhepuls) | Garmin | Garmin Connect, Sync | intervals.icu-Wellness |
-| Alle Daten zurück zum Coach | intervals.icu | Backend-Connector `/mcp/<MCP_TOKEN>`, lesend | Claude |
-| Plan vom Coach direkt in den Kalender | Claude | Connector-Tools `save_treadmill_workout`, `save_planned_workout`, `delete_planned_workout` (nur mit `MCP_ALLOW_WRITE=1`) | intervals.icu-Kalender |
+| Alle Daten zurück zum Coach | intervals.icu | Backend-Connector `/mcp/<MCP_TOKEN>`, Lese-Tools | Claude |
+| Mat-Einheit (Dauer, Notiz) | KiekeRun `/mat` | `POST /api/mat/upload` | intervals.icu-Aktivität (WeightTraining, ohne Datei) |
+| Plan vom Coach direkt in den Kalender | Claude | Schreib-Tools des Connectors (nur mit `MCP_ALLOW_WRITE=1`) | intervals.icu-Kalender |
+
+## Connector-Tools
+
+| Art | Tools |
+|---|---|
+| Lesen | `get_activities`, `get_activity`, `get_activity_streams`, `get_wellness`, `get_zones`, `get_planned_workout`, `get_plan_vs_actual`, `get_season_plan`, `get_mat_progress` |
+| Workouts planen | `save_treadmill_workout`, `save_planned_workout`, `save_mat_workout`, `delete_planned_workout` |
+| Notizen | `save_note`, `delete_note` |
+| Saisonplan | `save_season_phase`, `save_week_targets`, `delete_season_entries` |
 
 ## Zugang und Schutz
 
 | Zugang | Schutz |
 |---|---|
-| KiekeRun-Seite und `/api` | HTTP-Basic-Login (`KIEKERUN_USER`, `KIEKERUN_PASSWORD`), ohne gesetzte Variablen gesperrt (503) |
-| Coach-Connector `/mcp/<MCP_TOKEN>` | geheime URL (mind. 16 Zeichen), falscher Token liefert 404. Standard nur lesen; Schreiben (nur geplante Workouts, löschen nur eigene, 30 pro Stunde) braucht `MCP_ALLOW_WRITE=1` |
+| KiekeRun-Seite und `/api` | Login-Seite mit Sitzungs-Cookie (60 Tage; `KIEKERUN_USER`, `KIEKERUN_PASSWORD`), HTTP Basic nur noch für Skripte; ohne gesetzte Variablen gesperrt (503) |
+| Coach-Connector `/mcp/<MCP_TOKEN>` | geheime URL (mind. 16 Zeichen), falscher Token liefert 404. Standard nur lesen; Schreiben (geplante Workouts, Notizen, Saisonplan; Workouts und Notizen löschen nur eigene; 30 pro Stunde) braucht `MCP_ALLOW_WRITE=1` |
 | Beide | Rate-Limit: 10 Fehlversuche in 15 Minuten sperren die Adresse für 15 Minuten (429); Connector auf 60 Anfragen pro Minute begrenzt |
 | intervals.icu | API-Key nur in Coolify (`INTERVALS_API_KEY`, `INTERVALS_ATHLETE_ID`), nie im Chat |
 | Client-Adresse | aus `X-Forwarded-For`, `TRUSTED_PROXY_HOPS` (Standard 1) |
@@ -150,8 +174,8 @@ verlangt (403 `Application / Status / Inactive`). Laufband-Einheiten erreichen S
 ## Lauf-Archiv
 
 Jeder Laufband-Lauf wird während der Aufzeichnung alle 10 s im Browser und in der Server-Datenbank (SQLite, `KIEKERUN_DB`,
-Volume auf `/data`) gesichert. Er bleibt, bis der Upload zu intervals.icu geklappt hat. Auf dem Plan-Screen listet
-"Saved runs" die letzten drei; ein Tipp öffnet die Summary mit dem normalen Upload-Knopf. Auslöser war der Samstag,
+Volume auf `/data`) gesichert. Er bleibt, bis der Upload zu intervals.icu geklappt hat. Die History-Seite
+listet die Läufe; ein Tipp öffnet die Summary mit dem normalen Upload-Knopf. Auslöser war der Samstag,
 dessen Lauf nach einem Neuladen der Seite weg war.
 
 ## Hinweise
