@@ -104,7 +104,7 @@ body.running .top{display:none}
   <div class="card hide" id="pend"><h2>Not uploaded yet</h2><div id="pendlist" class="wrap" style="gap:12px;margin-top:6px"></div></div>
   <div class="card"><h2>Planned today</h2><div id="today" class="wrap" style="gap:8px"><span class="mut">Loading from intervals.icu…</span></div></div>
   <div class="card"><h2>Choose a workout</h2>
-   <div class="kinds" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button></div>
+   <div class="kinds" style="margin-bottom:10px"><button id="kme" class="sel">Muscular endurance</button><button id="kcore">Core 15</button><button id="kstr">Strength</button><button id="kmob">Mobility</button><button id="kcalf">Calves and hips</button></div>
    <div id="optme" class="grid">
     <label>WO (1–14)<select id="wo"></select></label>
     <label>Sets<select id="sets"></select></label>
@@ -116,6 +116,9 @@ body.running .top{display:none}
    <div id="optstr" class="grid hide">
     <label>Rounds<select id="srounds"><option>3</option><option selected>4</option><option>5</option></select></label>
     <label>Weight vest<select id="vest"><option value="0">No vest</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label>
+   </div>
+   <div id="optcalf" class="grid hide">
+    <label>Rounds<select id="crounds"><option>1</option><option selected>2</option><option>3</option></select></label>
    </div>
    <div id="optmob" class="grid hide">
     <label>Mobility session<select id="mob"><option value="1">M1 Hips</option><option value="2">M2 Calves, ankles and feet</option><option value="3">M3 Hamstrings, glutes and back</option><option value="4">M4 Quads and downhill recovery</option><option value="5">M5 Full-body reset</option></select></label>
@@ -210,16 +213,16 @@ $("sndtest").onclick=()=>{snd("count",3);setTimeout(()=>snd("count",2),700);setT
 let KIND="me",WK=null,PAIRED=null,PROG=null;
 for(let i=1;i<=14;i++)$("wo").add(new Option("WO "+i,i));
 for(let i=4;i<=8;i++)$("sets").add(new Option(i+" sets",i));
-const kindBtn=(k,pv=true)=>{KIND=k;$("kme").className=k==="me"?"sel":"";$("kcore").className=k==="core15"?"sel":"";$("kstr").className=k==="strength"?"sel":"";$("kmob").className=k==="mobility"?"sel":"";$("optme").classList.toggle("hide",k!=="me");$("optcore").classList.toggle("hide",k!=="core15");$("optstr").classList.toggle("hide",k!=="strength");$("optmob").classList.toggle("hide",k!=="mobility");PAIRED=null;if(pv)preview()};
-$("kme").onclick=()=>kindBtn("me");$("kcore").onclick=()=>kindBtn("core15");$("kstr").onclick=()=>kindBtn("strength");$("kmob").onclick=()=>kindBtn("mobility");
-function qs(){return KIND==="mobility"?`kind=mobility&m=${$("mob").value}`:KIND==="me"?`kind=me&wo=${$("wo").value}&sets=${$("sets").value}`:KIND==="strength"?`kind=strength&rounds=${$("srounds").value}&vest=${$("vest").value}`:`kind=core15&rounds=${$("rounds").value}&hard=${$("hard").value}`}
+const kindBtn=(k,pv=true)=>{KIND=k;$("kme").className=k==="me"?"sel":"";$("kcore").className=k==="core15"?"sel":"";$("kstr").className=k==="strength"?"sel":"";$("kmob").className=k==="mobility"?"sel":"";$("kcalf").className=k==="calves"?"sel":"";$("optcalf").classList.toggle("hide",k!=="calves");$("optme").classList.toggle("hide",k!=="me");$("optcore").classList.toggle("hide",k!=="core15");$("optstr").classList.toggle("hide",k!=="strength");$("optmob").classList.toggle("hide",k!=="mobility");PAIRED=null;if(pv)preview()};
+$("kme").onclick=()=>kindBtn("me");$("kcore").onclick=()=>kindBtn("core15");$("kstr").onclick=()=>kindBtn("strength");$("kmob").onclick=()=>kindBtn("mobility");$("kcalf").onclick=()=>kindBtn("calves");
+function qs(){return KIND==="calves"?`kind=calves&rounds=${$("crounds").value}`:KIND==="mobility"?`kind=mobility&m=${$("mob").value}`:KIND==="me"?`kind=me&wo=${$("wo").value}&sets=${$("sets").value}`:KIND==="strength"?`kind=strength&rounds=${$("srounds").value}&vest=${$("vest").value}`:`kind=core15&rounds=${$("rounds").value}&hard=${$("hard").value}`}
 async function preview(){try{WK=await API("/api/mat/workout?"+qs());$("go").disabled=false;
   $("info").textContent=(KIND==="me"?WK.load+" · pauses "+"from the progression · ":"")+"≈ "+Math.round(WK.duration_s/60)+" min"+(WK.note?" · "+WK.note:"")}
  catch(e){WK=null;$("go").disabled=true;$("info").textContent=e.message}}
-["wo","sets","rounds","hard","srounds","vest","mob"].forEach(k=>$(k).onchange=()=>{PAIRED=null;if(k==="wo")$("sets").value=DEFSETS[$("wo").value]||$("sets").value;preview()});
+["wo","sets","rounds","hard","srounds","vest","mob","crounds"].forEach(k=>$(k).onchange=()=>{PAIRED=null;if(k==="wo")$("sets").value=DEFSETS[$("wo").value]||$("sets").value;preview()});
 const DEFSETS={1:4,2:4,3:6,4:5,5:6,6:6,7:6,8:8,9:6,10:8,11:8,12:8,13:8,14:8};
 function pickPlanned(it){PAIRED=it.event_id||null;const m=it.mat;kindBtn(m.kind,false);PAIRED=it.event_id||null;
- if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else if(m.kind==="mobility"){$("mob").value=m.m}else if(m.kind==="strength"){$("srounds").value=m.rounds;if(![...$("vest").options].some(o=>+o.value===m.vest))$("vest").add(new Option(m.vest,m.vest));$("vest").value=m.vest}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
+ if(m.kind==="me"){$("wo").value=m.wo;$("sets").value=m.sets}else if(m.kind==="mobility"){$("mob").value=m.m}else if(m.kind==="calves"){$("crounds").value=m.rounds}else if(m.kind==="strength"){$("srounds").value=m.rounds;if(![...$("vest").options].some(o=>+o.value===m.vest))$("vest").add(new Option(m.vest,m.vest));$("vest").value=m.vest}else{$("rounds").value=m.rounds;$("hard").value=m.hard?1:0}
  WK=m;$("go").disabled=false;$("info").textContent="Planned: "+m.name+" · ≈ "+Math.round(m.duration_s/60)+" min"}
 setTimeout(()=>{const ck=readCk();if(!ck)return;$("resume").classList.remove("hide");$("rsname").textContent=ck.wk.name;
  $("rsinfo").textContent="Step "+(ck.cur+1)+"/"+ck.wk.steps.length+" · started "+new Date(ck.startedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});

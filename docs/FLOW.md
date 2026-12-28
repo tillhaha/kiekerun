@@ -58,7 +58,7 @@ Garmin fenix 9 Pro = Uhr für draußen. Strava ist von intervals.icu getrennt, e
 
 Nummerierung: 1 bis 8 beschreiben den Weg einer Laufband-Einheit, 9 das Zurücklesen durch den Coach.
 Outdoor-Einheiten laufen ohne KiekeRun: Kalender, Garmin Connect, Uhr, und die Aktivität zurück nach intervals.icu.
-Mat-Einheiten (ME, Core 15, Strength, Mobility) laufen in KiekeRun auf iPhone oder MacBook, ohne Laufband und Puls, siehe unten.
+Mat-Einheiten (ME, Core 15, Strength, Mobility, Calves and hips) laufen in KiekeRun auf iPhone oder MacBook, ohne Laufband und Puls, siehe unten.
 Der Kasten "Backend: /mcp" zeigt nur die wichtigsten Lese-Tools, die vollständige Liste steht unter "Connector-Tools".
 
 ## Ablauf einer Laufband-Einheit
@@ -93,7 +93,7 @@ Der Kasten "Backend: /mcp" zeigt nur die wichtigsten Lese-Tools, die vollständi
 
 ## Ablauf einer Mat-Einheit
 
-1. Claude liest mit `get_mat_progress` den Stand (nächstes ME-WO, letzte Core-, Strength- und Mobility-Einheit) und plant mit `save_mat_workout`.
+1. Claude liest mit `get_mat_progress` den Stand (nächstes ME-WO, letzte Core-, Strength-, Mobility- und Waden-Einheit) und plant mit `save_mat_workout`.
    Der Kalendereintrag (WeightTraining) beginnt mit einer Markerzeile, z. B. `KiekeRun: strength rounds=4 vest=8`.
 2. KiekeRun zeigt den Eintrag auf der Wochenseite und auf `/mat`. **Start** öffnet den Get-ready-Screen mit Dauer, Equipment und Übungen.
 3. Das Backend baut die Schritte aus dem Marker (`tcoach/mat.py`), der Browser führt sie mit Timer, Tönen und Zeichnungen aus.
