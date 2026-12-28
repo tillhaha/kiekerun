@@ -58,8 +58,8 @@ button:disabled{opacity:.4}
 body.rest .time{color:var(--ok)}
 body.running .top{display:none}
 .cue{font-size:18px;text-align:center}.cue:empty{display:none}.cue.z3{color:var(--alert-tint-ink);font-weight:700}
-.next{font:600 clamp(22px,6vw,30px)/1.15 var(--fd);letter-spacing:.03em}.next small{display:block;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
-.left{display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 22px/1.1 var(--fd);font-variant-numeric:tabular-nums}.left small{font:600 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.next{display:flex;justify-content:space-between;gap:14px;font:600 clamp(20px,5.4vw,28px)/1.15 var(--fd);letter-spacing:.03em}.next>div:first-child{min-width:0;flex:1}#nx{display:flex;align-items:center;height:1.15em;white-space:nowrap;overflow:hidden}.next small{display:block;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.left{flex:none;text-align:right;font-variant-numeric:tabular-nums}.left small{white-space:nowrap}
 .img{display:block;margin:6px auto;max-width:100%;max-height:34vh;border-radius:8px}
 #plan>summary{cursor:pointer;font:700 15px var(--fd);letter-spacing:.14em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between;align-items:center}#plan>summary::-webkit-details-marker{display:none}#plan>summary::after{content:"+";font-size:22px;line-height:1}#plan[open]>summary::after{content:"–"}#plan[open]>summary{margin-bottom:8px}
 #list{max-height:30vh;overflow:auto;font-size:15px}#list div{padding:5px 0;border-bottom:1px solid var(--line);color:var(--muted)}#list div.cur{color:var(--ink);font-weight:700}#list div.done{opacity:.4;text-decoration:line-through}
@@ -81,7 +81,7 @@ body.running .top{display:none}
  .stage .title,.stage #su,.stage .cue{grid-column:1/-1}.stage .title{font-size:21px}.stage #su{font-size:16px;margin:0}
  .stage .img{align-self:center;height:auto;width:100%;max-height:100%;margin:6px 0 0}.stage .time{align-self:center;font-size:min(13vw,42vh)}
  .stage .img.hide+.time{grid-column:1/-1;font-size:min(26vw,58vh)}
- .ctl{gap:7px}.ctl button{min-height:44px}.ctl button.big{min-height:58px}.ctl .next{padding:7px 14px;font-size:21px}.ctl .card{padding:9px 14px}#list{max-height:none}#plan>summary{letter-spacing:.06em}
+ .ctl{gap:7px}.ctl button{min-height:44px}.ctl button.big{min-height:58px}.ctl .next{padding:7px 14px;font-size:19px}.ctl .card{padding:9px 14px}#list{max-height:none}#plan>summary{letter-spacing:.06em}
 }
 .upok{display:flex;align-items:center;gap:12px;background:var(--ok);color:#fff;border-radius:8px;padding:16px;font:700 22px var(--fd);letter-spacing:.03em}
 .upok::before{content:"✓";display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ok);font-size:22px}
@@ -148,10 +148,9 @@ body.running .top{display:none}
   </div>
   <div class="ctl">
   <button class="dng hide" id="sndwarn" style="width:100%">🔇 Sound is blocked – tap here</button>
-  <div class="card next" id="nx">–</div>
-  <div class="row fill"><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
-  <div class="row fill"><button id="back">‹ Back</button><button id="add">+10 s</button><div class="left" role="timer"><small>Remaining time</small><span id="left">–</span></div></div>
-  <button id="early" style="width:100%">Finish early and log</button>
+  <div class="card next"><div><small>Next up</small><span id="nx">–</span></div><div class="left" role="timer"><small>Remaining time</small><span id="left">–</span></div></div>
+  <div class="row fill"><button class="big" id="back">‹ Back</button><button class="big" id="pause">Pause</button><button class="big pri" id="skip">Next ›</button></div>
+  <button class="hide" id="early" style="width:100%">Finish early and log</button>
   <details class="card" id="plan"><summary><span>Plan · <span id="pos">–</span> · <span id="tot">–</span></span></summary><div id="list"></div></details>
   </div>
  </div>
@@ -244,9 +243,8 @@ let steps=[],cur=0,t0=0,acc=0,paused=false,timer=null,played=new Set(),startedAt
 async function lock(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");else if(wl){wl.release();wl=null}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&timer)lock(true)});
 function listRender(){$("list").innerHTML=steps.map((s,i)=>`<div id="l${i}" class="${i<cur?"done":i===cur?"cur":""}">${s.label}</div>`).join("");const e=$("l"+cur);if(e)e.scrollIntoView({block:"nearest"})}
-function stepDur(s){return s.dur==null?null:s.dur+(s.extra||0)}
-// "Next up": just the exercise, or "Rest" - never the time and never rest + exercise combined
-function nextName(n){if(n.t==="rest")return /^Vest/.test(n.label)?n.label.replace(/ ·.*/,""):"Rest";return n.label.replace(/^Warm-up · /,"")}
+// "Next up": the next exercise, also when a rest comes first (putting the vest on or off is shown, because there is something to do)
+function nextName(i){const n=steps.slice(i+1).find(x=>x.t!=="rest"||/^Vest/.test(x.label));return !n?"End":n.t==="rest"?n.label.replace(/ ·.*/,""):n.label.replace(/^Warm-up · /,"")}
 function show(i){
  cur=i;const s=steps[i];if(!s){finish();return}
 document.body.classList.toggle("rest",s.t==="rest");
@@ -256,8 +254,8 @@ document.body.classList.toggle("rest",s.t==="rest");
  const pic=s.img||(s.t==="rest"?(steps.slice(i+1).find(x=>x.t==="work"||x.t==="warm")||{}).img:"");
  if(pic){im.onload=()=>im.classList.remove("hide");im.onerror=()=>im.classList.add("hide");im.src="/api/mat/img/"+pic}
  $("cue").textContent="";$("cue").className="cue";played=new Set();
- const n=steps[i+1];$("nx").innerHTML="<small>Next up</small>"+(n?nextName(n):"End");
- s.extra=s.extra||0;t0=performance.now();acc=0;
+ fitNext(nextName(i));
+ t0=performance.now();acc=0;
  $("skip").textContent=s.t==="manual"?"Done ✓":"Next ›";
  if(s.t==="manual")$("tm").textContent="✓";
  const after=s.t==="rest"&&i>0&&steps[i-1].t!=="rest";   // a set / hold / warm-up exercise just ended
@@ -266,27 +264,26 @@ document.body.classList.toggle("rest",s.t==="rest");
  else if(s.t==="rest"&&i>0)snd("done");
  listRender();tick();save(true)}
 const elapsedStep=()=>paused?acc:acc+(performance.now()-t0)*X/1000;
-// time left in the whole workout: rest of this step plus all following ones, +10 s included (a manual step counts 90 s, as in the total)
-function leftTime(){const d=x=>x.dur==null?90:stepDur(x);return steps.slice(cur+1).reduce((a,x)=>a+d(x),Math.max(0,d(steps[cur])-elapsedStep()))}
+// time left in the whole workout: rest of this step plus all following ones (a manual step counts 90 s, as in the total)
+function leftTime(){const d=x=>x.dur==null?90:x.dur;return steps.slice(cur+1).reduce((a,x)=>a+d(x),Math.max(0,d(steps[cur])-elapsedStep()))}
 function tick(){
  const s=steps[cur];if(!s)return;const l=fmt(leftTime());if($("left").textContent!==l)$("left").textContent=l;
  if(s.dur==null)return
- const e=elapsedStep(),D=stepDur(s),rem=D-e;$("tm").textContent=fmt(rem);
+ const e=elapsedStep(),D=s.dur,rem=D-e;$("tm").textContent=fmt(rem);
  if(s.z3&&rem<=s.z3){$("cue").textContent="Now build up to Z3";$("cue").className="cue z3"}
  else if(rem<=3&&rem>0&&cur+1<steps.length){const n=Math.ceil(rem),key="c"+n;if(!played.has(key)){played.add(key);snd("count",n)}}
  if(e>=D){next()}}
 const next=()=>{cur+1>=steps.length?finish():show(cur+1)};
 $("skip").onclick=next;$("back").onclick=()=>{if(cur>0)show(cur-1)};
-$("add").onclick=()=>{const s=steps[cur];if(s&&s.dur!=null){s.extra=(s.extra||0)+10;tick()}};
-// While paused the only sensible action is Resume: it becomes the highlighted button and Next is disabled (no skipping by accident).
-function pausedUI(on){$("pause").textContent=on?"Resume":"Pause";$("pause").classList.toggle("pri",on);$("skip").classList.toggle("pri",!on);$("skip").disabled=on}
+// While paused Resume is the highlighted button and Next is disabled (no skipping by accident); only then "Finish early and log" is offered.
+function pausedUI(on){$("pause").textContent=on?"Resume":"Pause";$("pause").classList.toggle("pri",on);$("skip").classList.toggle("pri",!on);$("skip").disabled=on;$("early").classList.toggle("hide",!on)}
 $("pause").onclick=()=>{if(!timer)return;if(paused){paused=false;t0=performance.now();pausedMs+=Date.now()-pausedAt}else{acc=elapsedStep();paused=true;pausedAt=Date.now()}pausedUI(paused)};
 function stop(){dropCk();document.body.classList.remove("running");clearInterval(sndChk);try{SIL&&SIL.pause()}catch(e){}clearInterval(timer);timer=null;lock(false);document.body.classList.remove("rest")}
 let sndChk=null;
 // A running workout is checkpointed to localStorage (every ~2 s and on every step change), so a reloaded or killed tab can resume it.
 const CK="mat_ckpt";let lastSave=0;
 function save(force){if(!timer||!WK||!startedAt)return;const n=Date.now();if(!force&&n-lastSave<2000)return;lastSave=n;
- try{localStorage.setItem(CK,JSON.stringify({wk:WK,paired:PAIRED,cur,acc:elapsedStep(),extras:steps.map(x=>x.extra||0),startedAt:startedAt.toISOString(),pausedMs,saved:n}))}catch(e){}}
+ try{localStorage.setItem(CK,JSON.stringify({wk:WK,paired:PAIRED,cur,acc:elapsedStep(),startedAt:startedAt.toISOString(),pausedMs,saved:n}))}catch(e){}}
 function dropCk(){try{localStorage.removeItem(CK)}catch(e){}}
 function readCk(){try{const c=JSON.parse(localStorage.getItem(CK)||"null");return c&&c.wk&&c.wk.steps&&Date.now()-c.saved<6*3600e3?c:null}catch(e){return null}}
 function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;$("plan").open=matchMedia("(min-width:900px) and (min-height:600px)").matches;unlockAudio();
@@ -295,7 +292,7 @@ function begin(ck){if(!WK)return;steps=WK.steps;if(!steps.length)return;$("plan"
  $("pick").classList.add("hide");$("ready").classList.add("hide");$("done").classList.add("hide");$("run").classList.remove("hide");
  $("tot").textContent="≈ "+Math.round(WK.duration_s/60)+" min";document.body.classList.add("running");paused=false;pausedMs=0;startedAt=new Date();lock(true);
  clearInterval(timer);timer=setInterval(()=>{if(!paused)tick();save()},100);
- if(ck){startedAt=new Date(ck.startedAt);pausedMs=ck.pausedMs+(Date.now()-ck.saved);steps.forEach((x,i)=>{x.extra=ck.extras[i]||0});show(Math.min(ck.cur,steps.length-1));
+ if(ck){startedAt=new Date(ck.startedAt);pausedMs=ck.pausedMs+(Date.now()-ck.saved);show(Math.min(ck.cur,steps.length-1));
   acc=ck.acc;paused=true;pausedAt=Date.now();pausedUI(true);tick()}
  else{pausedUI(false);show(0)}}
 // exercise names of a workout, in order: warm-up ones and main ones (unique, without side / set suffix)
@@ -309,9 +306,12 @@ $("go").onclick=()=>{if(!WK)return;
  $("pick").classList.add("hide");$("ready").classList.remove("hide");window.scrollTo(0,0)};
 $("rstart").onclick=()=>begin();
 $("sndwarn").onclick=()=>{unlockAudio();$("sndwarn").classList.add("hide");setTimeout(()=>snd("count",1),150)};
-$("early").onclick=()=>{const b=$("early");if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Really finish now?";setTimeout(()=>{b.dataset.arm="";b.textContent="Finish early and log"},3000);return}
- b.dataset.arm="";b.textContent="Finish early and log";finish()};
+$("early").onclick=()=>finish();
 $("rback").onclick=()=>{$("ready").classList.add("hide");$("pick").classList.remove("hide")};
+
+// one line only, so the buttons below never move: long names get a smaller font
+function fitNext(t){const e=$("nx");e.textContent=t;e.style.height=e.style.fontSize="";const h=e.offsetHeight;let f=parseFloat(getComputedStyle(e).fontSize);e.style.height=h+"px";while(e.scrollWidth>e.clientWidth&&f>13){f-=1;e.style.fontSize=f+"px"}}
+addEventListener("resize",()=>{if(timer)fitNext($("nx").textContent)});
 
 /* ---------- done + upload ---------- */
 
