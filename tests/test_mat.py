@@ -165,10 +165,11 @@ def test_strength_stage3_home_with_vest():
     assert names.count("Push-up") == 8 and names.count("Nordic hamstring curl") == 3
     # every main-block and RDL set is WITH vest, Nordics come after "Vest OFF" and are NO vest
     for s in work(w):
-        assert s["cue"].startswith("NO vest" if s["label"].startswith(("Nordic", "Single-leg", "One-arm")) else "WITH vest 8 kg")
+        assert s["cue"].startswith("NO vest" if s["label"].startswith(("Nordic", "Single-leg", "One-arm", "Bent-knee")) else "WITH vest 8 kg")
     # second part: one circuit without the vest, short rests, the two hamstring exercises never back to back
     circuit = ["Single-leg RDL"] * 2 + ["One-arm row"] * 2 + ["Nordic hamstring curl"] + ["Single-leg calf raise"] * 2
-    assert names[-21:] == circuit * 3 and labels.count("Vest OFF") == 1
+    bent = circuit[:5] + ["Bent-knee calf raise"] * 2      # round 2: soleus
+    assert names[-21:] == circuit + bent + circuit and labels.count("Vest OFF") == 1
     after = w["steps"][labels.index("Vest OFF"):]
     assert labels.index("Front lunge · LEFT") < labels.index("Vest OFF") and max(s["dur"] for s in after if s["t"] == "rest") == 45
     assert any("backpack" in e for e in w["equipment"])

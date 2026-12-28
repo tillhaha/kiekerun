@@ -137,9 +137,12 @@ ST_CIRCUIT_ROUNDS, ST_CIRCUIT_CHANGE, ST_CIRCUIT_REST = 3, 15, 45
 ST_CIRCUIT = [  # name, reps (per side), seconds per rep, unilateral, cue
     ("Single-leg RDL", 6, 4.0, True, "Backpack in both hands, hips back, flat back, standing knee slightly bent"),
     ("One-arm row", 10, 2.5, True, "Free hand on the box, flat back, pull the backpack to the hip"),
-    ("Nordic hamstring curl", 4, 6.0, False, "Feet hooked under the sofa, fall forward as slowly as you can, push back with the arms"),
-    ("Single-leg calf raise", 12, 3.0, True, "Toes on the box edge, 1 s up, 2 s down. Harder: hold the backpack"),
+    ("Nordic hamstring curl", 4, 6.0, False, "Feet under the sofa, lower as slowly as you can, push back up with the arms"),
+    ("Single-leg calf raise", 12, 3.0, True, "Knee straight, toes on the box edge, 1 s up, 2 s down. Harder: hold the backpack"),
 ]
+# round 2 trains the deeper calf muscle (soleus) instead
+ST_CALF_BENT = ("Bent-knee calf raise", 12, 3.0, True, "Knee bent all the time, toes on the box edge, 1 s up, 2 s down")
+ST_WARM_CHANGE_S = 5   # between the warm-up exercises and sides
 
 
 def _vest(on: bool, kg: int) -> str:
@@ -152,8 +155,10 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
     if not isinstance(vest, int) or isinstance(vest, bool) or not 0 <= vest <= 20:
         raise ValueError("vest must be a whole number of kg 0-20")
     steps = [_step("rest", f"Next: {ST_WARM[0][0]}", LEAD_IN_S)]
-    for name, reps, t, uni, cue in ST_WARM:
-        for side in ("right", "left") if uni else (None,):
+    for wi, (name, reps, t, uni, cue) in enumerate(ST_WARM):
+        for si, side in enumerate(("right", "left") if uni else (None,)):
+            if si or wi:
+                steps.append(_step("rest", f"Switch side · {name}" if si else f"Next: {name}", ST_WARM_CHANGE_S, cue="" if si else f"NO vest · {cue}"))
             lab = name + (f" · {side.upper()}" if side else "")
             if reps:
                 steps.append(_step("warm", f"Warm-up · {lab}", reps * t, cue=f"NO vest · {cue}", reps=reps, tempo=t))
@@ -187,7 +192,8 @@ def strength_workout(rounds: int = 4, vest: int = 8) -> dict:
     if vest:
         steps.append(_step("rest", "Vest OFF", 45, cue=f"Take the weight vest off, then a circuit: {ST_CIRCUIT_ROUNDS} rounds, short rests"))
     for r in range(1, ST_CIRCUIT_ROUNDS + 1):
-        for i, (name, reps, t, uni, cue) in enumerate(ST_CIRCUIT):
+        for i, ex in enumerate(ST_CIRCUIT):
+            name, reps, t, uni, cue = ST_CALF_BENT if r == 2 and ex[0] == "Single-leg calf raise" else ex
             if i:
                 steps.append(_step("rest", f"Next: {name}", ST_CIRCUIT_CHANGE, cue=cue))
             elif r > 1:
@@ -400,7 +406,7 @@ def overview(w: dict) -> str:
                  "- Box step-down 6/leg, 3 s lowering", "- Push-up 8", "- Front lunge 6/leg",
                  ("Vest OFF, then" if v else "Then") + " 3 rounds as a circuit, 15 s between exercises, 45 s between rounds:",
                  "- Single-leg RDL 6/leg (loaded backpack)", "- One-arm row 10/side (loaded backpack)",
-                 "- Nordic hamstring curl 4", "- Single-leg calf raise 12/leg"]
+                 "- Nordic hamstring curl 4", "- Single-leg calf raise 12/leg (round 2 with a bent knee)"]
     else:
         lines = [f"Core 15: {w['rounds']} rounds, " + ("45 s work / 5 s change" if w["hard"] else "40 s work / 10 s change")]
         lines += ["- " + n for n, _, _ in CORE_EX]
