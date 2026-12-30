@@ -58,7 +58,7 @@ Garmin fenix 9 Pro = Uhr für draußen. Strava ist von intervals.icu getrennt, e
 
 Nummerierung: 1 bis 8 beschreiben den Weg einer Laufband-Einheit, 9 das Zurücklesen durch den Coach.
 Outdoor-Einheiten laufen ohne KiekeRun: Kalender, Garmin Connect, Uhr, und die Aktivität zurück nach intervals.icu.
-Mat-Einheiten (ME, Core 15, Strength, Mobility) laufen in KiekeRun auf iPhone oder MacBook, ohne Laufband und Puls, siehe unten.
+Mat-Einheiten (ME, Core, Strength, Mobility) laufen in KiekeRun auf iPhone oder MacBook, ohne Laufband und Puls, siehe unten.
 Der Kasten "Backend: /mcp" zeigt nur die wichtigsten Lese-Tools, die vollständige Liste steht unter "Connector-Tools".
 
 ## Ablauf einer Laufband-Einheit

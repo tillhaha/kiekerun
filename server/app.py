@@ -534,7 +534,7 @@ def mat_page(request: Request, c: HTTPBasicCredentials | None = Depends(basic)):
     return gate or _with_session(request, FileResponse(ROOT / "mat.html", media_type="text/html", headers={"Cache-Control": "no-cache"}))
 
 
-# ---------------------------------------------------------------- mat workouts (ME, Core 15)
+# ---------------------------------------------------------------- mat workouts (ME, Core)
 @app.get("/api/mat/workout", dependencies=[Depends(require_login)])
 def mat_workout(kind: str, wo: int | None = None, sets: int | None = None, rounds: int | None = None,
                 hard: int = 0, vest: int | None = None, m: int | None = None):

@@ -1,4 +1,4 @@
-"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14), Core 15, Strength (Stage 3 at home, weight vest) and Mobility M1-M5.
+"""Mat workouts (no treadmill): Muscular Endurance (ME, WO 1-14), Core, Strength (Stage 3 at home, weight vest) and Mobility M1-M5.
 
 A planned calendar entry carries a one-line marker in its description, e.g.
     KiekeRun: me wo=5 sets=5
@@ -112,7 +112,7 @@ def core15_workout(rounds: int = 3, hard: bool = False) -> dict:
             steps.append(_step("work", n, work, cue=cue, focus=focus, set=f"{r}/{rounds}"))
             if not (r == rounds and i == len(CORE_EX) - 1):
                 steps.append(_step("rest", "Change" if i < len(CORE_EX) - 1 else f"Round {r + 1} next", change))
-    return {"kind": "core15", "name": "Core 15", "rounds": rounds, "hard": hard,
+    return {"kind": "core15", "name": "Core", "rounds": rounds, "hard": hard,
             "note": "Best straight after an easy Z1 run.", "equipment": ["Yoga mat", "Optional: dumbbell, kettlebell or water bottle (kayaker)"], "steps": steps,
             "duration_s": sum(s["dur"] or 0 for s in steps)}
 
@@ -375,7 +375,7 @@ def loose_mobility_ms(name: str | None, desc: str | None) -> list[int]:
 def title(kind: str, **kw) -> str:
     if kind == "mobility":
         return MOB[kw["m"]][0]
-    return f"ME WO {kw['wo']}" if kind == "me" else "Core 15" if kind == "core15" else "Strength Stage 3 (home)"
+    return f"ME WO {kw['wo']}" if kind == "me" else "Core" if kind == "core15" else "Strength Stage 3 (home)"
 
 
 def overview(w: dict) -> str:
@@ -408,7 +408,7 @@ def overview(w: dict) -> str:
                  "- Single-leg RDL 6/leg (loaded backpack)", "- One-arm row 10/side (loaded backpack)",
                  "- Nordic hamstring curl 4", "- Single-leg calf raise 12/leg (round 2 with a bent knee)"]
     else:
-        lines = [f"Core 15: {w['rounds']} rounds, " + ("45 s work / 5 s change" if w["hard"] else "40 s work / 10 s change")]
+        lines = [f"Core: {w['rounds']} rounds, " + ("45 s work / 5 s change" if w["hard"] else "40 s work / 10 s change")]
         lines += ["- " + n for n, _, _ in CORE_EX]
     return "\n".join(lines)
 
