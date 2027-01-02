@@ -110,8 +110,10 @@ button.big{height:64px;padding:0 56px;font-size:24px}
 .c-spd{fill:none;stroke:var(--speed);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .c-hr{fill:none;stroke:var(--hrline);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .hrleg{position:absolute;right:8px;top:5px;font:600 12px var(--ft);letter-spacing:.06em;color:var(--hrline);pointer-events:none}
-.c-band{fill:var(--highlight);fill-opacity:.24}
-.c-band.fut{fill:var(--highlight);fill-opacity:.07;stroke:var(--highlight);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.c-band{fill:var(--ok);fill-opacity:.32}
+.c-band.fut{fill-opacity:.2}
+.c-prof{fill:var(--surface-2)}.c-prof.pl{opacity:.5}
+.chl{display:flex;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px}.chl .muted{font-size:13px}
 .mk{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--chart-bg);border:2.5px solid var(--hrline);box-sizing:border-box}
 .mv{position:absolute;font:700 15px var(--fd);color:var(--ink);transform:translate(-50%,-135%);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .mv.b{transform:translate(-50%,45%)}
@@ -206,7 +208,7 @@ body.running .top{display:none}
 .rs-next b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 #runtools{display:flex;gap:8px}
 #runtools .pill,#runtools .icon{width:auto;min-width:44px;height:44px;padding:0 10px}
-.rs-hr{display:grid;grid-template-columns:minmax(230px,29%) minmax(0,1fr);gap:24px;padding:18px 24px}
+.rs-hr{display:grid;grid-template-columns:minmax(max-content,max(230px,29%)) minmax(0,1fr);gap:24px;padding:18px 24px}
 .rs-hrl{display:flex;flex-direction:column;justify-content:space-between;min-height:0}
 .rs-bpm{font:700 min(31vh,21vw,250px)/.8 var(--fd);color:var(--hrline);letter-spacing:-.01em}
 [data-theme="night"] .rs-bpm{color:#ff9dbd}
@@ -320,12 +322,13 @@ body.running .top{display:none}
 .stat small{font:600 15px var(--fd);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-left:6px;font-style:normal}
 
 /* ---------- 3 · Summary ---------- */
-.sum-screen{grid-template-rows:auto auto auto auto minmax(0,1fr);gap:10px}
+.sum-screen{grid-template-rows:minmax(0,1fr)}
+.sum-l{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}.sum-l>*{flex:none}.sum-l>.sum-c{flex:1 1 0;min-height:0;padding:12px 16px}
 .sumhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
 .sumhead .ptitle{font-size:clamp(30px,5.5vh,52px)}
 .bigstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.bigstats .stat{padding:10px 18px}
-.bigstats .stat b{font-size:clamp(34px,8vh,80px);line-height:.92}
+.bigstats{gap:8px}.bigstats .stat,[data-theme="night"] .bigstats .stat+.stat{padding:8px 10px}
+.bigstats .stat b{font-size:clamp(28px,min(7.5vh,3.7vw),64px);line-height:.95}.bigstats .stat small{margin-left:4px;letter-spacing:.04em}
 .substats{display:flex;gap:4px 28px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 .substats b{color:var(--ink);font:600 20px var(--fd);font-variant-numeric:tabular-nums;margin-left:6px}
 .sum-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;min-height:0}
@@ -333,7 +336,7 @@ body.running .top{display:none}
 pre.log{flex:1;min-height:70px;max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:var(--r);font-size:11px;white-space:pre-wrap;word-break:break-all;margin:0;color:var(--muted)}
 .export{display:grid;grid-template-columns:1fr;gap:8px;margin-top:auto;min-height:0}
 #connbox{padding:6px 12px;font-size:12px;color:var(--muted)}
-.sum-body>.card{padding:12px 16px}
+.sum-body>.card{padding:14px 16px}
 #todaybtn{width:100%}
 #todaymsg,#upmsg{overflow-wrap:anywhere}
 #upmsg a{color:inherit;text-decoration:underline;margin-left:4px}
@@ -352,7 +355,8 @@ pre.log{flex:1;min-height:70px;max-height:220px;overflow:auto;background:var(--b
 .seg button{height:48px;padding:0 4px;font-size:16px;letter-spacing:.04em}
 .seg.rpe{grid-template-columns:repeat(10,1fr)}.seg.feel{grid-template-columns:repeat(5,1fr)}.seg.carb{grid-template-columns:repeat(4,1fr)}
 .seg button.sel{background:var(--primary);color:var(--primary-ink);border-color:transparent}
-#fbnote{height:76px;min-height:76px;margin-top:0;resize:vertical}
+#fbnote{flex:1 1 76px;height:76px;min-height:44px;margin-top:0;resize:none}
+.fbk>.fbnotes{flex:1 1 auto;min-height:0}   /* the note takes the free height, so the card fills the page without scrolling */
 .fbfoot{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px}
 .fbfoot .muted{margin-right:auto}
 button.hl{background:var(--highlight);color:var(--highlight-ink);border-color:transparent;padding:0 40px}
@@ -376,10 +380,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
   .nav button,.nav a{height:58px;padding:0;flex-direction:column;justify-content:center;gap:3px;font-size:16px}
   [data-theme="night"] .nav .on{background:transparent}
   .plan-grid,.sum-body{grid-template-columns:1fr}
+  .sum-l{display:contents}.sum-l>.sum-c{order:2;flex:none}#connbox{order:3}.fbk{order:1}#fbnote{flex:none}
   .bigstats{grid-template-columns:1fr 1fr}
-  .seg.rpe{grid-template-columns:repeat(5,1fr)}.fbk{overflow:visible;order:-1}
-  #dchart{height:440px;flex:none}
-  [data-theme="night"] .bigstats .stat{padding:10px 0}.bigstats .stat b{font-size:clamp(34px,11vw,64px)}
+  .seg.rpe{grid-template-columns:repeat(5,1fr)}.fbk{overflow:visible}
+  #dchart{height:340px;flex:none}
+  [data-theme="night"] .bigstats .stat,[data-theme="night"] .bigstats .stat+.stat{padding:10px 0}.bigstats .stat b{font-size:clamp(34px,11vw,64px)}
   .plan-screen,.sum-screen{grid-template-rows:none}
   [data-theme="night"] .stat+.stat{border-left:0;padding-left:0}
   [data-theme="night"] .loadcol{border-right:0;padding-right:0}
@@ -577,18 +582,19 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
 
   <!-- 3 · Summary -->
   <section id="done" class="screen sum-screen" hidden>
+    <div class="sum-body"><div class="sum-l">
     <div class="sumhead"><div><div class="lbl" id="ddate">Workout complete</div><h1 class="ptitle" id="dname">Workout</h1></div></div>
     <div id="dsum" class="bigstats"></div>
     <div id="dsum2" class="substats"></div>
+    <div class="card sum-c"><div id="dchart"></div></div>
     <div id="connbox" class="card" hidden></div>
-    <div class="sum-body">
-      <div class="card"><div id="dchart"></div></div>
+    </div>
       <div class="card fbk" id="fbk">
         <pre id="logout" hidden></pre>
         <div id="upok" class="upok" hidden role="status"></div>
         <div class="fbsec"><span class="lbl" id="l-rpe">RPE <span class="muted">1 very easy, 10 maximal</span></span><div class="seg rpe" id="fbrpe" role="group" aria-labelledby="l-rpe"></div></div>
         <div class="fbsec"><span class="lbl" id="l-feel">Feel</span><div class="seg feel" id="fbfeel" role="group" aria-labelledby="l-feel"></div></div>
-        <div class="fbsec"><div class="fbn"><label class="lbl" for="fbnote">Note</label><span class="muted" id="fbmicmsg"></span><button id="fbmic" hidden>Speak</button></div>
+        <div class="fbsec fbnotes"><div class="fbn"><label class="lbl" for="fbnote">Note</label><span class="muted" id="fbmicmsg"></span><button id="fbmic" hidden>Speak</button></div>
           <textarea id="fbnote" spellcheck="true" placeholder="How did it go?"></textarea></div>
         <details class="fbc" id="fbc"><summary>Carbs taken: <b id="fbcarbtxt">0 g</b></summary>
           <div class="seg carb"><button data-g="10">+10 g</button><button data-g="25">+25 g</button><button data-g="40">+40 g</button><button class="ghost" id="fbundo">Undo</button></div></details>
@@ -961,12 +967,16 @@ function hrchart(blocks,hr,tot,o={}){
  let bands=[];
  if(ZN)for(const b of blocks){const z=zoneOfLabel(b.label);if(!z||b.dur<75)continue;const l=bands[bands.length-1];
   if(l&&l.z===z&&Math.abs(l.t1-b.t0)<1)l.t1=b.t0+b.dur;else bands.push({z,t0:b.t0,t1:b.t0+b.dur})}
- const rects=bands.map(r=>{const a=r.z>1?ZN[r.z-2]+1:lo,c=ZN[r.z-1],y0=Y(c),y1=Y(a),h=Math.max(0,y1-y0).toFixed(1);
+ const rects=bands.map(r=>{const a=r.z>1?ZN[r.z-2]+1:Math.max(lo,ZN[0]-15),c=ZN[r.z-1],y0=Y(c),y1=Y(a),h=Math.max(0,y1-y0).toFixed(1);
   const piece=(t0,t1,cl)=>t1>t0?`<rect class="${cl}" x="${(X(t0)*10).toFixed(1)}" y="${y0.toFixed(1)}" width="${((t1-t0)/tot*1000).toFixed(1)}" height="${h}"/>`:"";
   return piece(r.t0,Math.min(r.t1,now),"c-band")+piece(Math.max(r.t0,now),r.t1,"c-band fut")}).join("");
  let d="",pt=-99;for(const [t,b] of hr){d+=(t-pt>5?"M":"L")+(t/tot*1000).toFixed(1)+" "+Y(b).toFixed(1);pt=t}
  const mk=hrMarks(blocks,hr,tot,now).map(([t,v])=>{const y=Y(v);return `<i class="mk" style="left:${X(t).toFixed(2)}%;top:${y.toFixed(1)}%"></i><b class="mv${y<16?" b":""}" style="left:${X(t).toFixed(2)}%;top:${y.toFixed(1)}%">${v}</b>`}).join("");
  const grid=[25,50,75].map(y=>`<line class="g" x1="0" x2="1000" y1="${y}" y2="${y}"/>`).join("");
+ // incline bars and speed line in the lower part, on their own scale: done = solid, planned = pale bars and dashed line
+ const sg=o.segs||[],pl=o.planned||[],all=sg.concat(pl),im=Math.max(8,...all.map(g=>g.incline)),sm=Math.max(1,...all.map(g=>g.speed)),fs=g=>100-g.speed/sm*34;
+ const prof=(a,c)=>{let x=0;return a.map(g=>{const w=g.dur/tot*1000,h=Math.max(0,g.incline)/im*42,r=`<rect class="c-prof${c}" x="${x.toFixed(1)}" y="${(100-h).toFixed(1)}" width="${Math.max(w-1.5,.6).toFixed(1)}" height="${h.toFixed(1)}"/>`;x+=w;return r}).join("")};
+ const under=prof(pl," pl")+prof(sg,""),lines=(pl.length?`<polyline class="c-plan" points="${stepPts(pl,tot,fs)}"/>`:"")+(sg.length?`<polyline class="c-spd" points="${stepPts(sg,tot,fs)}"/>`:"");
  let yl=`<div class="yl l">`+[0,25,50,75].map(y=>`<span${y?"":' class="t"'} style="top:${y}%">${Math.round((hi-(hi-lo)*y/100)/5)*5}</span>`).join("")+`<span class="u">bpm</span></div>`;
  const st=niceStep(tot);let xl="";for(let t=0;t<=tot;t+=st)xl+=`<span style="left:${t/tot*100}%">${fmt(t)}</span>`;
  const zr=z=>z>1?(ZN[z-2]+1)+"–"+ZN[z-1]+" bpm":"≤"+ZN[0]+" bpm";
@@ -975,7 +985,7 @@ function hrchart(blocks,hr,tot,o={}){
    sub=w>=.09?b.label+(ZN&&zoneOfLabel(b.label)?" · "+zr(zoneOfLabel(b.label)):""):"";
   return `<span style="left:${(b.t0/tot*100).toFixed(3)}%;width:calc(${(b.dur/tot*100).toFixed(3)}% - 2px)" title="${b.label}${sv!=null?" · "+sv+" km/h"+(iv!=null?" · "+iv+" %":""):""}">${v1?`<b class="bs">${v1}</b>`:sub?`<i>${sub}</i>`:""}${v1&&v2?`<b class="bi">${v2}</b>`:""}</span>`}).join("");
  const cap=blocks.length>=5?"HR · avg of last 60 s per block":"HR · avg per "+(tot<=3600?5:tot<=7200?10:15)+" min";
- return `<div class="chartbox${o.fill?" fill":""}" style="--ch:${o.h||150}px"><div class="pw">${yl}<div class="plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">${grid}${rects}<path class="c-hr" d="${d}"/></svg>${mk}<div class="hrleg">${cap}</div>${o.playhead?`<div class="playhead" style="left:${(now/tot*100).toFixed(2)}%"></div>`:""}</div></div><div class="bks">${strip}</div><div class="xl">${xl}</div></div>`}
+ return `<div class="chartbox${o.fill?" fill":""}" style="--ch:${o.h||150}px"><div class="pw">${yl}<div class="plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">${grid}${under}${rects}${lines}<path class="c-hr" d="${d}"/></svg>${mk}<div class="hrleg">${cap}</div>${o.playhead?`<div class="playhead" style="left:${(now/tot*100).toFixed(2)}%"></div>`:""}</div></div><div class="bks">${strip}</div><div class="xl">${xl}</div></div>`}
 function runProfile(now){const P=[],ev=S.events||[];for(let k=0;k<ev.length;k++){const t0=ev[k].t,t1=Math.min(now,k+1<ev.length?ev[k+1].t:now);if(t1>t0)P.push({t0,t1,speed:ev[k].speed,incline:ev[k].incline})}
  if(!P.length)P.push({t0:0,t1:Math.max(.01,now),speed:S.speed,incline:S.incline});
  if(!S.free)for(const b of B){const t0=Math.max(b.t0,now),t1=b.t0+b.dur;if(t1>t0)P.push({t0,t1,speed:b.speed,incline:b.incline,fut:true})}return P}
@@ -1027,15 +1037,13 @@ function renderSummary(log,e,km,plan){const free=!!(log.free||(log.workout&&log.
  const mv=log.machine&&log.machine.ascent_m!=null?`<span>Machine ascent<b>${Math.round(log.machine.ascent_m)} m</b></span>`:"";
  const big=(l,v,u)=>`<div class="stat"><span class="lbl">${l}</span><b>${v}${u?`<small>${u}</small>`:""}</b></div>`;
 {const cb=$("connbox"),cn=Array.isArray(log.conn)?log.conn:[];cb.hidden=!cn.length;const l=cn[cn.length-1];cb.innerHTML=cn.length?`Bluetooth: ${cn.length} event${cn.length>1?"s":""} · last ${l.t==null?"--:--":fmt(l.t)} ${l.src}: ${String(l.msg).replace(/</g,"&lt;")}`:""}$("dname").textContent=log.name;$("ddate").textContent="Workout complete · "+new Date(log.started_at).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
- $("dsum").innerHTML=big("Time",fmt(e))+big("Distance",km.toFixed(2),"km")+big("Elevation gain","+"+Math.round(vt),"m")+big("Avg speed",(km/(Math.max(e,1)/3600)).toFixed(1),"km/h");
+ $("dsum").innerHTML=big("Time",fmt(e))+big("Distance",km.toFixed(2),"km")+big("Elevation","+"+Math.round(vt),"m")+big("Avg speed",(km/(Math.max(e,1)/3600)).toFixed(1),"km/h");
  const hs=(log.hr||[]).map(x=>x[1]),hv=hs.length?`<span>Avg HR<b>${Math.round(hs.reduce((a,b)=>a+b,0)/hs.length)} bpm</b></span><span>Max HR<b>${Math.max(...hs)} bpm</b></span>`:"";
  const df=(a,b,t)=>Math.abs(a-b)>Math.max(t,Math.abs(b)*.03),pp=[];if(!free){if(df(e,pt,30))pp.push(`<span>Planned time<b>${fmt(pt)}</b></span>`);if(df(km,TG.km,.15))pp.push(`<span>Planned distance<b>${TG.km.toFixed(1)} km</b></span>`);if(df(vt,pv,8))pp.push(`<span>Planned elevation<b>+${Math.round(pv)} m</b></span>`)}
  $("dsum2").innerHTML=hv+mv+pp.join("");
  const hrd=log.hr||[],blk=(free?(log.blocks||[]):PB).map(b=>({label:b.label,t0:b.t0,dur:b.dur,speed:b.speed,incline:b.incline}));
- const mk=(h1,h2)=>(hrd.length?`<div class="lbl">Heart rate</div>`+hrchart(blk,hrd,tot,{h:h1})+`<div class="lbl" style="margin-top:6px">Speed and incline${free?"":", planned vs actual"}</div>`:"")+chart(segs,tot,{planned:pl,h:h2});
- const draw=()=>{const el=$("dchart"),two=hrd.length?1:0,m1=50,m2=two?40:50;el.innerHTML="<div>"+mk(m1,m2)+"</div>";
-  const ov=el.firstChild.offsetHeight-(two?m1+m2:m2),av=Math.max(two?100:60,el.clientHeight-ov-4);
-  const h1=two?Math.round(av*.58):0,h2=two?av-h1:av;el.innerHTML=mk(Math.min(240,h1),Math.min(two?170:260,h2))};SUMDRAW=draw;
+ const mk=h=>hrd.length?`<div class="chl"><span class="lbl">Heart rate</span><span class="muted">Bars: incline · Line: km/h${free?"":" · Dashed: planned"}</span></div>`+hrchart(blk,hrd,tot,{h,segs,planned:pl}):chart(segs,tot,{planned:pl,h});
+ const draw=()=>{const el=$("dchart");el.innerHTML="<div>"+mk(50)+"</div>";const ov=el.firstChild.offsetHeight-50;el.innerHTML=mk(Math.min(hrd.length?520:260,Math.max(hrd.length?90:60,el.clientHeight-ov-2)))};SUMDRAW=draw;
  draw();if(hrd.length&&!ZN)loadZones().then(ok=>ok&&draw())}
 // ---- run archive: browser copy (localStorage) + server database (SQLite)
 var SUMDRAW=null;const RUNKEY="tc_runs",RANK={recording:0,finished:1,uploaded:2};let RUNS_SRV=false,svBusy=false,svPend=null;

@@ -57,7 +57,7 @@ as a line with km/h values (only the speed profile for flat workouts; no values 
 blocks under 3 min, while heart rate is already falling, or in tests (block name contains "test" / "TT"). It asks again after 3 min, after "Not now" after 5 min. The lower
 speed counts for the current block. Switch: bell icon → Heart rate.
 
-**Summary:** RPE, feel, note and carbs are on the page itself; the upload button says what is still missing.
+**Summary:** values and one chart (heart rate over the target zones, incline bars and speed line, planned vs actual) on the left, the feedback card over the full height on the right, without scrolling on a tablet or laptop. RPE, feel, note and carbs are on the page itself; the upload button says what is still missing.
 
 **Free run:** the Run page has a "Free run" button. No plan is loaded; the treadmill starts at 3.0 km/h / 0 % and you steer with the big speed and incline buttons (speed 1-22 km/h, incline -6..40 %). The run screen shows average speed and average HR instead of remaining time; the run is recorded, saved and uploaded like any other.
 
