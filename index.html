@@ -225,6 +225,7 @@ body.running .top{display:none}
 .rch .bb{fill:var(--surface-2)}
 .rch .zb{fill:var(--ok);fill-opacity:.32}.rch .zb.fut{fill-opacity:.2}
 .rch .c-hr{stroke-width:4}
+.rch .sv{position:absolute;transform:translate(-50%,-100%);padding-bottom:3px;font:700 clamp(15px,2.3vh,20px)/1 var(--fd);color:var(--speed-text);text-shadow:0 0 3px var(--surface-2),0 0 3px var(--surface-2);pointer-events:none}.rch .sv.fut{opacity:.7}
 [data-theme="night"] .rch .c-hr{stroke:#ff9dbd}
 .rch .ya{position:relative;width:34px}.rch .ya span{position:absolute;right:0;transform:translateY(-50%)}
 .rch .ya,.rch .xa{font:600 clamp(15px,2.3vh,20px)/1.1 var(--fd);color:var(--muted)}
@@ -424,6 +425,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--highlight)}
 }
 .rs-act{display:contents}
 @media (max-width:900px) and (orientation:portrait){.rs-act{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px}.rs-act #pause{order:-1}#stop{font-size:18px}}
+@media (max-width:600px){.rch .sv{display:none}}
 @media (max-width:900px) and (orientation:portrait) and (max-height:779px){#tl{display:none}.rs-act{margin-top:auto}}
 @media (max-width:900px) and (orientation:portrait) and (max-height:620px){.rs-stats{display:none}.rs-next i{display:none}.hasfuel .fuelcard.live,.hasfuel .fuelcard.due{order:0}}
 @media (max-width:900px) and (orientation:portrait) and (max-height:720px){.rs.hasfuel .rs-stats{display:none}}
@@ -977,7 +979,7 @@ function hrchart(blocks,hr,tot,o={}){
 function runProfile(now){const P=[],ev=S.events||[];for(let k=0;k<ev.length;k++){const t0=ev[k].t,t1=Math.min(now,k+1<ev.length?ev[k+1].t:now);if(t1>t0)P.push({t0,t1,speed:ev[k].speed,incline:ev[k].incline})}
  if(!P.length)P.push({t0:0,t1:Math.max(.01,now),speed:S.speed,incline:S.incline});
  if(!S.free)for(const b of B){const t0=Math.max(b.t0,now),t1=b.t0+b.dur;if(t1>t0)P.push({t0,t1,speed:b.speed,incline:b.incline,fut:true})}return P}
-/* Run screen: heart rate against the target zone of each block; the bars behind show the climb profile (speed profile when it is flat). */
+/* Run screen: heart rate against the target zone of each block; the bars behind show the climb profile with the speed as a line on top (only speed bars when it is flat). */
 function runChart(){const now=Math.min(elapsed(),S.end),tot=S.end,X=t=>(t/tot*1000).toFixed(1),bl=S.free?[]:B,P=runProfile(now),
   bands=ZN?bl.map(b=>({z:zoneOfLabel(b.label),b})).filter(x=>x.z&&x.b.dur>=60).map(({z,b})=>({a:z>1?ZN[z-2]+1:ZN[0]-15,c:ZN[z-1],b,low:z===1})):[],
   v=S.hr.map(x=>x[1]).concat(bands.flatMap(x=>[x.a,x.c]));
@@ -985,9 +987,15 @@ function runChart(){const now=Math.min(elapsed(),S.end),tot=S.end,X=t=>(t/tot*10
  const Y=b=>(100-(Math.min(hi,Math.max(lo,b))-lo)/(hi-lo)*100),hilly=Math.max(...P.map(g=>g.incline))>3,val=g=>hilly?Math.max(0,g.incline):g.speed,mx=Math.max(1,...P.map(val)),
   bars=P.map(g=>{const h=Math.max(2,val(g)/mx*44);return `<rect class="bb" x="${X(g.t0)}" y="${(100-h).toFixed(1)}" width="${Math.max(.5,(g.t1-g.t0)/tot*1000-(g.fut?1.5:0)).toFixed(1)}" height="${h.toFixed(1)}"/>`}).join(""),
   zb=bands.map(({a,c,b})=>{const y=Y(c),h=Y(a)-y,pc=(t0,t1,k)=>t1>t0?`<rect class="zb${k}" x="${X(t0)}" y="${y.toFixed(1)}" width="${((t1-t0)/tot*1000).toFixed(1)}" height="${h.toFixed(1)}"/>`:"";return pc(b.t0,Math.min(now,b.t0+b.dur),"")+pc(Math.max(now,b.t0),b.t0+b.dur," fut")}).join("");
+ let sl="",sv="";if(hilly){const ms=Math.max(1,...P.map(g=>g.speed)),ys=g=>100-g.speed/ms*36,G=[];   // neighbours with the same speed share one piece
+  for(const g of P){const l=G[G.length-1];if(l&&l.speed===g.speed&&!l.fut===!g.fut)l.t1=g.t1;else G.push({...g})}
+  G.forEach((g,k)=>{const y=ys(g).toFixed(1),p=G[k-1];sl+=`<path class="c-spd${g.fut?" fut":""}" d="M${X(g.t0)} ${(p?ys(p):ys(g)).toFixed(1)}V${y}H${X(g.t1)}"/>`});
+  const mid=g=>{const m=(g.t0+g.t1)/2;return Math.abs(m-now)/tot>.03||now<=g.t0||now>=g.t1?m:now-g.t0>g.t1-now?(g.t0+now)/2:(now+g.t1)/2};   // keep the value clear of the playhead
+  const V=[];for(const g of P){const l=V[V.length-1];if(l&&l.speed===g.speed)l.t1=g.t1;else V.push({...g})}
+  sv=V.filter(g=>(g.t1-g.t0)/tot>=.055).map(g=>`<span class="sv${g.fut?" fut":""}" style="left:${(mid(g)/tot*100).toFixed(2)}%;top:${ys(g).toFixed(1)}%">${(+g.speed).toFixed(1)}</span>`).join("")}
  let d="",pt=-99;const st=Math.max(1,Math.ceil(S.hr.length/700));S.hr.forEach(([t,b],k)=>{if(k%st&&k<S.hr.length-1&&t-pt<=5)return;d+=(t-pt>5+st?"M":"L")+X(t)+" "+Y(b).toFixed(1);pt=t});
  const cb=bands.find(x=>now>=x.b.t0&&now<x.b.t0+x.b.dur),lim=cb?(cb.low?[cb.c]:[cb.c,cb.a]):[Math.round((hi-4)/10)*10,Math.round((lo+hi)/20)*10],p=now/tot*100;
- return `<div class="rch"><div class="plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Heart rate, target zones and ${hilly?"incline":"speed"} profile">${bars}${zb}<path class="c-hr" d="${d}"/></svg><div class="playhead" style="left:${p.toFixed(2)}%"></div></div><div class="ya">${lim.map(b=>`<span style="top:${Y(b).toFixed(1)}%">${b}</span>`).join("")}</div><div class="xa"><span style="left:0">${hilly?"Bars: incline":"Bars: speed"}</span><span style="right:0">${S.free?"":fmt(tot)}</span></div></div>`}
+ return `<div class="rch"><div class="plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Heart rate, target zones and ${hilly?"incline and speed":"speed"} profile">${bars}${zb}${sl}<path class="c-hr" d="${d}"/></svg>${sv}<div class="playhead" style="left:${p.toFixed(2)}%"></div></div><div class="ya">${lim.map(b=>`<span style="top:${Y(b).toFixed(1)}%">${b}</span>`).join("")}</div><div class="xa"><span style="left:0">${hilly?"Bars: incline · Line: km/h":"Bars: speed"}</span><span style="right:0">${S.free?"":fmt(tot)}</span></div></div>`}
 function renderRunChart(){if(S&&$("tl").offsetParent)$("tl").innerHTML=runChart()}
 let ZN=null,ZNP=null;
 function loadZones(){if(ZN)return Promise.resolve(true);return ZNP||(ZNP=API("/api/zones").then(z=>{ZNP=null;if(z&&Array.isArray(z.hr_zones)&&z.hr_zones.length===5){ZN=z.hr_zones;return true}return false}).catch(()=>{ZNP=null;return false}))}

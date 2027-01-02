@@ -49,8 +49,8 @@ Endpoints were checked against https://intervals.icu/api/v1/docs.
 screen or the run preview; the belt only moves after *Start workout*). Outdoor runs are done on the watch; tap one for its description, or to run it on the treadmill
 instead. Open sessions can be **moved** to today or one of the next days, with Undo (`POST /api/planned/<event id>/move`; only the date changes in intervals.icu).
 
-**Run screen (heart rate first):** heart rate with the zone named in the block label (`Z2 …`), its curve over the target zones with the incline profile behind it (speed
-profile for flat workouts), time left in the block, speed and incline. **Hold to finish** (1.2 s) ends a run; while paused one tap on *Finish* is enough.
+**Run screen (heart rate first):** heart rate with the zone named in the block label (`Z2 …`), its curve over the target zones with the incline profile behind it and the speed
+as a line with km/h values (only the speed profile for flat workouts; no values on phones), time left in the block, speed and incline. **Hold to finish** (1.2 s) ends a run; while paused one tap on *Finish* is enough.
 
 **Heart rate guard (suggestion only):** if at least 80 % of the last 60 s are above the target zone of the block, the run screen offers "Slow to … km/h" (about 4 % slower,
 7 % if more than 4 bpm over) and "Not now". It never changes the belt without a tap and never goes faster. No suggestion in the first 2 min or the last minute of a block, in
